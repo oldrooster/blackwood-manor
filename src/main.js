@@ -10,6 +10,7 @@ import { Investigator, Ghost } from './characters.js';
 import { Nav } from './nav.js';
 import { loadArt } from './textures.js';
 import { UI } from './ui.js';
+import { Glow, sortLayers, SOLID, CAST } from './glow.js';
 import { createStory } from './story.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
@@ -46,21 +47,33 @@ const blob = room.shade(0, 0, .95, .8, .7);
 // Soft stage light that keeps the investigator readable
 const key = new THREE.SpotLight('#ffd9b0', 15, 14, .28, 1, 1.4);
 
-const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 60); camera.layers.enableAll();
+const glow = new Glow();
+for (const r of Object.values(rooms)) { sortLayers(r.scene, SOLID); sortLayers(r.foreground, CAST); }
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 const view = new RenderPass(room.scene, camera); composer.addPass(view);
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .176, .7, .82); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, chill: { value: 0 }, asp: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, chill: { value: 0 }, asp: { value: 1 }, mask: { value: null }, glow: { value: 0 } },
   vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float t,chill,asp;varying vec2 u;
+  fragmentShader: `uniform sampler2D tDiffuse,mask;uniform float t,chill,asp,glow;varying vec2 u;
     void main(){vec3 c=texture2D(tDiffuse,u).rgb;float l=dot(c,vec3(.3,.59,.11));
     c+=vec3(-.012,.004,.022)*(1.-smoothstep(0.,.35,l));c=mix(c,vec3(l)*vec3(.82,1.04,1.05),chill*.32);
-    c=mix(vec3(l),c,1.08);vec2 p=(u-.5)*vec2(min(asp,1.6)/1.6,1.);c*=1.-smoothstep(.32,.86,length(p))*.72;
+    c=mix(vec3(l),c,1.08);
+    if(glow>0.){ // dim the room, then light up what can be clicked: soft halo, bright rim, slight fill
+      float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); // scatters the samples so the halo has no steps
+      vec3 k=texture2D(mask,u).rgb;float m=k.r,halo=0.,turns=0.,last=texture2D(mask,u+vec2(.866/asp,-.5)*.002).g;
+      for(int i=0;i<12;i++){float a=float(i)*.5236;vec2 d=vec2(cos(a)/asp,sin(a));
+        float g=a+j*.5236;vec2 q=vec2(cos(g)/asp,sin(g))*.012;
+        halo+=texture2D(mask,u+q*j).r*.42+texture2D(mask,u+q*(1.+j)).r*.34+texture2D(mask,u+q*(2.+j)).r*.24;
+        float e=texture2D(mask,u+d*.002).g;turns+=smoothstep(.02,.06,abs(e-last));last=e;}
+      float rim=min(turns*.5,1.)*(1.-.75*smoothstep(2.2,3.6,turns)); // fine detail, like banisters, gets a fainter rim
+      c*=1.-.42*glow*(1.-m);
+      c+=glow*(vec3(1.,.72,.28)*(1.-pow(1.-halo/12.,2.6))*(1.-m)*(1.-.92*k.b)*1.05+vec3(1.,.86,.52)*rim*(1.-.7*k.b)*.6+vec3(1.,.74,.34)*m*(.13+c*.45));}vec2 p=(u-.5)*vec2(min(asp,1.6)/1.6,1.);c*=1.-smoothstep(.32,.86,length(p))*.72;
     c+=(fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;gl_FragColor=vec4(c,1.);}`,
 });
-composer.addPass(grade);
+grade.uniforms.mask.value = glow.target.texture; composer.addPass(grade);
 
 let ratio = Math.min(devicePixelRatio, 2);
 function resize() {
@@ -68,7 +81,7 @@ function resize() {
   camera.aspect = w / h;
   // On narrow screens pull the view in so that the figure stays a good size
   camera.fov = camera.aspect < 1 ? 37 : 30; camera.updateProjectionMatrix();
-  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); glow.setSize(w * ratio, h * ratio);
   for (const r of Object.values(rooms)) { r.foreground.visible = camera.aspect > 1.2; r.px.value = h * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); }
   grade.uniforms.asp.value = camera.aspect;
 }
@@ -83,6 +96,7 @@ marker.rotation.x = -Math.PI / 2; marker.position.y = .06;
 
 /* ---------- Moving between rooms ---------- */
 const cast = [hero.root, ghost.group, blob, key, key.target, marker]; // these come with us
+for (const o of cast) sortLayers(o, CAST);
 room.scene.add(...cast);
 let trip = null; // { exit, t, out }: walking out through one door and in through the next
 function leave(id) {
@@ -90,7 +104,7 @@ function leave(id) {
   trip = { exit, t: 0, out: true }; path = [{ x: exit.x, z: -2.6 }, { x: exit.x, z: -4.3 }];
 }
 function arrive({ to, arrive: by }) {
-  room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ui.clearMarks(); ghost.dismiss();
+  room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ghost.dismiss();
   const x = room.exits[by].x; hero.pos.set(x, 0, -4); hero.heading = wantHeading = 0; camX = null; marker.userData.t = 0;
   path = [{ x, z: -1.5 }];
 }
@@ -158,11 +172,12 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && !/^(Arrow|Key[WASD])/.test(e.code)) return;
   if (e.code === 'Escape') { if (ui.target) ui.closeCoin(); else if (ui.held) ui.hold(null); else ui.showBag(false); }
   if (e.code === 'KeyI') $('bag').click();
-  if (e.code === 'KeyH') $('spot').click();
+  if (e.code === 'KeyH') ui.highlight(true);
   if (!/^(Arrow|Key[WASD]$)/.test(e.code) || trip) return;
   e.preventDefault(); keys.add(e.code); path = []; target = null;
 });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyH') ui.highlight(false); });
+addEventListener('blur', () => { keys.clear(); ui.highlight(false); });
 const held = (a, b) => keys.has(a) || keys.has(b) ? 1 : 0;
 
 /* ---------- Loop ---------- */
@@ -204,18 +219,21 @@ export function step(dt) {
   const drift = still ? 0 : Math.sin(t * .23) * .05;
   camera.position.set(camX * .93 + drift, 2.55 + (still ? 0 : Math.sin(t * .31) * .025), 11.2);
   camera.lookAt(camX, 2.02, 0);
-  camera.updateMatrixWorld(); ui.mark(room.hot, camera);
+  camera.updateMatrixWorld();
+  glow.update(ui.lit, dt); grade.uniforms.glow.value = glow.amount;
   grade.uniforms.t.value = t; grade.uniforms.chill.value = haunt;
 }
+
+function draw() { glow.render(renderer, room, camera); composer.render(); }
 
 let prev = 0, slow = 0, frames = 0;
 function frame(now) {
   const raw = (now - prev) / 1000; prev = now;
-  step(Math.min(raw, .05)); composer.render();
+  step(Math.min(raw, .05)); draw();
   // Drop resolution on machines that cannot keep up
   if (++frames > 30 && raw < .5) { slow = damp(slow, raw > .026 ? 1 : 0, 1, raw); if (slow > .85 && ratio > .75) { ratio = Math.max(.75, ratio * .8); slow = 0; frames = 0; resize(); } }
 }
-if (location.hash === '#debug') window.game = { step, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui };
+if (location.hash === '#debug') window.game = { step, draw, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui };
 else renderer.setAnimationLoop(frame);
-step(0); composer.render();
+step(0); draw();
 $('veil').classList.add('off');

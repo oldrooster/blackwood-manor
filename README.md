@@ -7,7 +7,7 @@ Built with [three.js](https://threejs.org), with no build step.
 
 - Click or tap the floor to walk, or an object to look at it. Arrow keys or WASD also walk.
 - Hold (or right-click) on an object for the verb coin: look, talk or use.
-- The star button (H) shows everything you can click. The satchel (I) holds what you've picked up: pick an item, then click what to use it on.
+- Hold the star button (or H) to make everything you can click glow. The satchel (I) holds what you've picked up: pick an item, then click what to use it on.
 
 | File | What it holds |
 | --- | --- |
@@ -17,8 +17,9 @@ Built with [three.js](https://threejs.org), with no build step.
 | `src/stage.js` | What every room shares: walls, materials, doorways, candles, dust |
 | `src/characters.js` | The investigator (procedural walk) and the ghost |
 | `src/story.js` | Every line and reaction, the items, and the puzzle |
-| `src/ui.js` | Verb coin, inventory, highlights, labels |
+| `src/ui.js` | Verb coin, inventory, labels |
 | `src/nav.js` | Walkable floor and path-finding |
+| `src/glow.js` | The glow round clickable objects. Each object's `glow` box says which surfaces belong to it |
 | `src/build.js` | Small modelling kit |
 | `src/textures.js` | Textures |
 | `assets/` | Painted textures and icons, AI-generated with Gemini |

@@ -50,10 +50,10 @@ export function buildDrawingRoom() {
       }
     });
   }
-  hotspots.push({ id: 'window', name: 'Moonlit window', at: [4.2, 3, -2.9], size: [1.9, 3.4, .3], stand: [4.2, -1.7], face: Math.PI });
+  hotspots.push({ id: 'window', name: 'Moonlit window', at: [4.2, 3, -2.9], size: [1.9, 3.4, .3], stand: [4.2, -1.7], face: Math.PI, glow: [.8, 9, 0, 9, -7, -3.02] });
 
   const door = doorway(-8.7, { glow: T.glow('#1d2436', '#0a0c14') });
-  hotspots.push({ id: 'door', name: 'Hall door', at: [-8.7, 1.65, -2.8], size: [1.7, 3.3, .4], stand: [-8.7, -1.9], face: Math.PI });
+  hotspots.push({ id: 'door', name: 'Hall door', at: [-8.7, 1.65, -2.8], size: [1.7, 3.3, .4], stand: [-8.7, -1.9], face: Math.PI, glow: [-10, -7.4, 0, 4, -6, -3.02] });
 
   /* ---------- Fireplace ---------- */
   k.at(0, 0, BACK, 0, () => {
@@ -86,7 +86,7 @@ export function buildDrawingRoom() {
     k.lathe(M.china, [[.05, 0], [.06, .02], [.1, .12], [.08, .22], [.035, .28], [.05, .33]], -.62, 1.83, .7, 16);
   });
   block(-1.75, 1.75, -3, -1.75);
-  hotspots.push({ id: 'fire', name: 'Fireplace', at: [0, .8, -2.3], size: [2.2, 1.5, .8], stand: [-.6, -1.3], face: 2.9 });
+  hotspots.push({ id: 'fire', name: 'Fireplace', at: [0, .8, -2.3], size: [2.2, 1.5, .8], stand: [-.6, -1.3], face: 2.9, glow: [-1.42, 1.42, .02, 1.84, -2.96, -1.7] });
 
   // Lord Blackwood
   // Slides the painted irises sideways inside the eyelids.
@@ -101,7 +101,7 @@ export function buildDrawingRoom() {
   k.at(0, 3.1, BACK + .53, 0, () => {
     frame(lord, 1.14, 1.52);
   }, .03, .018);
-  hotspots.push({ id: 'portrait', name: 'Lord Blackwood', mark: [0, 2.75, -2.4], at: [0, 3.1, -2.4], size: [1.4, 1.8, .2], stand: [.5, -1.2], face: Math.PI + .2 });
+  hotspots.push({ id: 'portrait', name: 'Lord Blackwood', at: [0, 3.1, -2.4], size: [1.4, 1.8, .2], stand: [.5, -1.2], face: Math.PI + .2, glow: [-.86, .86, 2.1, 4.25, -2.485, -2.2] });
 
   /* ---------- Sconces and small pictures ---------- */
   sconce(-2.12); sconce(2.12);
@@ -127,7 +127,7 @@ export function buildDrawingRoom() {
   const bob = new THREE.Mesh(new THREE.SphereGeometry(.1, 20, 12), M.brass); bob.position.y = -.88; bob.scale.z = .3;
   pend.add(rod, bob); scene.add(pend);
   block(-7, -6, -3, -2.35);
-  hotspots.push({ id: 'clock', name: 'Longcase clock', at: [-6.5, 1.6, -2.6], size: [.95, 3.2, .6], stand: [-6.1, -1.6], face: 3.5 });
+  hotspots.push({ id: 'clock', name: 'Longcase clock', at: [-6.5, 1.6, -2.6], size: [.95, 3.2, .6], stand: [-6.1, -1.6], face: 3.5, glow: [-6.97, -6.03, .02, 3.4, -2.78, -2.25] });
 
   /* ---------- Sheeted chair ---------- */
   {
@@ -146,7 +146,7 @@ export function buildDrawingRoom() {
     k.at(-4, 0, -1.75, .35, () => k.add(M.sheet, g, 0, 0, 0, 0, 0, 0, 1.25, 1.12, 1.2));
   }
   block(-4.65, -3.35, -2.4, -1.15);
-  hotspots.push({ id: 'sheet', name: 'Something under a sheet', at: [-4, .8, -1.7], size: [1.3, 1.5, 1.2], stand: [-3.1, -.8], face: -2.2 });
+  hotspots.push({ id: 'sheet', name: 'Something under a sheet', at: [-4, .8, -1.7], size: [1.3, 1.5, 1.2], stand: [-3.1, -.8], face: -2.2, glow: [-4.8, -3.2, .03, 1.75, -2.55, -.95] });
 
   /* ---------- Armchair and side table ---------- */
   k.at(2.5, 0, -1.05, -.62, () => {
@@ -170,7 +170,7 @@ export function buildDrawingRoom() {
     candle(.08, .755, -.13, .2, .03);
   });
   block(3.1, 3.8, -1.85, -1.15);
-  hotspots.push({ id: 'chair', name: 'Wing chair', mark: [2.45, 1.5, -1.2], at: [2.5, .8, -1.05], size: [1, 1.5, 1], stand: [1.5, -.3], face: 2.2 });
+  hotspots.push({ id: 'chair', name: 'Wing chair', at: [2.5, .8, -1.05], size: [1, 1.5, 1], stand: [1.5, -.3], face: 2.2, glow: [1.88, 3.08, .03, 1.8, -1.75, -.35] });
 
   /* ---------- Suit of armour ---------- */
   k.at(6.25, 0, -2.35, -.12, () => {
@@ -197,7 +197,7 @@ export function buildDrawingRoom() {
     k.add(S, new THREE.ExtrudeGeometry(axe, { depth: .012, bevelSize: .006, bevelThickness: .006, bevelSegments: 1 }), -.41, 2.76, .255);
   });
   block(5.7, 6.75, -3, -1.9);
-  hotspots.push({ id: 'armour', name: 'Suit of armour', at: [6.25, 1.4, -2.3], size: [.95, 2.8, .7], stand: [5.6, -1.4], face: 2.6 });
+  hotspots.push({ id: 'armour', name: 'Suit of armour', at: [6.25, 1.4, -2.3], size: [.95, 2.8, .7], stand: [5.6, -1.4], face: 2.6, glow: [5.68, 6.8, .03, 3.4, -2.72, -1.9] });
 
   /* ---------- Bookcase ---------- */
   const books = [];
@@ -234,7 +234,7 @@ export function buildDrawingRoom() {
   });
   bookMesh.castShadow = bookMesh.receiveShadow = true; scene.add(bookMesh);
   block(7, 10.5, -3, -1.85);
-  hotspots.push({ id: 'bookcase', name: 'Bookcase', at: [8.75, 2.1, -2.6], size: [3.2, 4.3, .8], stand: [8.6, -1.3], face: Math.PI });
+  hotspots.push({ id: 'bookcase', name: 'Bookcase', at: [8.75, 2.1, -2.6], size: [3.2, 4.3, .8], stand: [8.6, -1.3], face: Math.PI, glow: [7.08, 10.32, .03, 4.6, -2.97, -1.7] });
 
   /* ---------- Candelabrum and chandelier ---------- */
   k.at(-2.45, 0, -2.3, .3, () => {
@@ -278,7 +278,7 @@ export function buildDrawingRoom() {
       for (const s of [-1, 1]) p.ball(M.gold, .04, s * .036, .185, 0, 0, 0, 0, .25, 1, 1);
     })),
   };
-  hotspots.push({ id: 'skull', name: 'Skull', small: true, at: [.72, 1.95, -2.28], size: [.36, .36, .36], stand: [.75, -1.3], face: Math.PI });
+  hotspots.push({ id: 'skull', name: 'Skull', small: true, at: [.72, 1.95, -2.28], size: [.36, .36, .36], stand: [.75, -1.3], face: Math.PI, glow: [.55, .9, 1.85, 2.15, -2.44, -2.1] });
   hotspots.push({ id: 'book', name: 'Red book', small: true, at: [2.55, .83, -1.08], size: [.42, .48, .3], stand: [1.62, -.35], face: 2.2 });
 
   /* ---------- Rug, contact shadows, cobwebs ---------- */

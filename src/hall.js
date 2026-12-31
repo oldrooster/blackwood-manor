@@ -18,7 +18,7 @@ export function buildHall() {
 
   /* ---------- Back to the drawing room ---------- */
   doorway(DOOR, { glow: T.glow('#e0924a', '#3d190b'), casts: false, open: 1 });
-  hotspots.push({ id: 'back', name: 'Drawing room', at: [DOOR, 1.65, -3], size: [1.7, 3.3, .5], stand: [DOOR, -1.9], face: Math.PI });
+  hotspots.push({ id: 'back', name: 'Drawing room', at: [DOOR, 1.65, -3], size: [1.7, 3.3, .5], stand: [DOOR, -1.9], face: Math.PI, glow: [-8.7, -6.1, 0, 4, -6, -3.02] });
 
   /* ---------- Coat stand ---------- */
   k.at(-5.35, 0, -2.3, 0, () => {
@@ -40,11 +40,11 @@ export function buildHall() {
     k.lathe(M.near, [[.2, 0], [.21, .012], [.12, .02], [.125, .2], [.115, .23], [0, .235]], .01, 2.14, 0, 24, .08, 0, -.1);
   });
   block(-5.7, -5, -2.7, -1.95);
-  hotspots.push({ id: 'coat', name: 'Coat stand', at: [-5.35, 1.2, -2.3], size: [.75, 2.4, .6], stand: [-4.8, -1.3], face: -2.6 });
+  hotspots.push({ id: 'coat', name: 'Coat stand', at: [-5.35, 1.2, -2.3], size: [.75, 2.4, .6], stand: [-4.8, -1.3], face: -2.6, glow: [-5.75, -4.95, .03, 2.6, -2.75, -1.85] });
 
   /* ---------- The lady of the house ---------- */
   k.at(-3.75, 3.05, BACK + .03, 0, () => frame(new THREE.MeshStandardMaterial({ map: T.picture('lady'), roughness: .5, color: '#ffffff' }), 1.14, 1.52), .03, -.015);
-  hotspots.push({ id: 'lady', name: 'A portrait', at: [-3.75, 3.05, -2.9], size: [1.4, 1.8, .2], stand: [-3.6, -1.5], face: Math.PI });
+  hotspots.push({ id: 'lady', name: 'A portrait', at: [-3.75, 3.05, -2.9], size: [1.4, 1.8, .2], stand: [-3.6, -1.5], face: Math.PI, glow: [-4.62, -2.92, 2.05, 4.3, -2.985, -2.7] });
 
   /* ---------- Console table, mirror and roses ---------- */
   k.at(-1.55, 0, BACK + .36, 0, () => {
@@ -66,8 +66,8 @@ export function buildHall() {
     k.ball(M.gold, .075, 0, .87, .07, 0, 0, 0, 1, 1.4, .6);
   }, .05);
   block(-2.35, -.75, -3, -2.3);
-  hotspots.push({ id: 'mirror', name: 'Mirror', at: [-1.55, 2.4, -2.9], size: [1.2, 1.5, .2], stand: [-1.75, -1.6], face: Math.PI });
-  hotspots.push({ id: 'roses', name: 'Dead roses', small: true, at: [-1.4, 1.3, -2.55], size: [.6, .75, .35], stand: [-1.2, -1.6], face: Math.PI });
+  hotspots.push({ id: 'mirror', name: 'Mirror', at: [-1.55, 2.4, -2.9], size: [1.2, 1.5, .2], stand: [-1.75, -1.6], face: Math.PI, glow: [-2.25, -.85, 1.4, 3.4, -2.985, -2.75] });
+  hotspots.push({ id: 'roses', name: 'Dead roses', small: true, at: [-1.4, 1.3, -2.55], size: [.6, .75, .35], stand: [-1.2, -1.6], face: Math.PI, glow: [-1.8, -1.05, .93, 1.8, -2.9, -2.3] });
 
   /* ---------- A bust that has lost its head ---------- */
   k.at(.5, 0, -2.4, 0, () => {
@@ -77,7 +77,7 @@ export function buildHall() {
     k.tube(M.stone, [[-.17, 1.5, .06], [-.08, 1.4, .16], [0, 1.34, .175], [.1, 1.4, .16], [.17, 1.5, .06]], .026);
   });
   block(.18, .82, -2.75, -2.05);
-  hotspots.push({ id: 'bust', name: 'Headless bust', at: [.5, 1, -2.4], size: [.65, 2, .55], stand: [.2, -1.45], face: 2.9 });
+  hotspots.push({ id: 'bust', name: 'Headless bust', at: [.5, 1, -2.4], size: [.65, 2, .55], stand: [.2, -1.45], face: 2.9, glow: [.15, .85, .03, 1.95, -2.75, -2.02] });
   const head = prop(.5, 1.585, -2.4, 0, .15, p => {
     p.ball(M.bone, .1, 0, .12, 0, 0, 0, 0, .9, .95, 1.1); p.box(M.bone, .1, .08, .1, 0, 0, .05, .03);
     for (const s of [-1, 1]) p.ball(M.near, .028, s * .038, .115, .087); p.ball(M.near, .012, 0, .075, .1);
@@ -117,8 +117,8 @@ export function buildHall() {
     });
   }
   block(X0 - .35, HW + 1, -3, FRONT + .08);
-  hotspots.push({ id: 'stairs', name: 'Staircase', at: [5.1, 2.1, -2.2], size: [5.2, 2.7, 1.2], mark: [4.3, 2.1, -2], stand: [1.45, -1.15], face: 1.9 });
-  hotspots.push({ id: 'cupboard', name: 'Cupboard under the stairs', small: true, at: [6.45, .85, -1.45], size: [.96, 1.7, .2], stand: [6.3, -.75], face: Math.PI });
+  hotspots.push({ id: 'stairs', name: 'Staircase', at: [5.1, 2.1, -2.2], size: [5.2, 2.7, 1.2], stand: [1.45, -1.15], face: 1.9, glow: [1.8, 9.35, .03, 5.08, -2.78, -1.25] });
+  hotspots.push({ id: 'cupboard', name: 'Cupboard under the stairs', small: true, at: [6.45, .85, -1.45], size: [.96, 1.7, .2], stand: [6.3, -.75], face: Math.PI, glow: [5.96, 6.94, .03, 1.74, -1.545, -1.3] });
 
   sconce(-2.65); sconce(.5, 2.75);
   smallPicture(3.3, 3.05, 0, .04); smallPicture(5, 3.95, 1, -.08); smallPicture(-5.35, 3.55, 1, .05);

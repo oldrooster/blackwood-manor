@@ -1,5 +1,4 @@
-// Everything drawn over the room: verb coin, inventory, highlight markers, labels and spoken lines.
-import * as THREE from 'three';
+// Everything drawn over the room: verb coin, inventory, highlight button, labels and spoken lines.
 import { ITEMS } from './story.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +9,7 @@ export class UI {
   // onVerb(target, verb): target is { hot } or { item }.  onItem(id): an item was tapped in the satchel.
   constructor({ onVerb, onItem }) {
     this.onVerb = onVerb; this.onItem = onItem;
-    this.items = []; this.held = null; this.target = null; this.lit = false; this.markers = new Map();
+    this.items = []; this.held = null; this.target = null; this.lit = false;
 
     this.verbs = [...document.querySelectorAll('#coin button')];
     for (const b of this.verbs) {
@@ -32,7 +31,11 @@ export class UI {
     addEventListener('contextmenu', e => e.preventDefault());
 
     $('bag').addEventListener('click', () => this.showBag($('tray').hidden));
-    $('spot').addEventListener('click', () => this.highlight(!this.lit));
+    // Glows only while held, by finger, mouse or key
+    const spot = $('spot'), off = () => this.highlight(false);
+    spot.addEventListener('pointerdown', e => { if (e.button === 0) { spot.setPointerCapture(e.pointerId); this.highlight(true); } });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'keyup']) spot.addEventListener(n, off);
+    spot.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') this.highlight(true); });
     this.drawTray();
   }
 
@@ -92,20 +95,8 @@ export class UI {
     this.trayText();
   }
 
-  /* ---------- Highlighted objects ---------- */
-  highlight(on) {
-    this.lit = on; $('spot').setAttribute('aria-pressed', on); $('markers').hidden = !on;
-  }
-  clearMarks() { $('markers').replaceChildren(); this.markers.clear(); }
-  mark(hots, camera) {
-    if (!this.lit) return;
-    for (const m of hots) {
-      const h = m.userData; let el = this.markers.get(h.id);
-      if (!el) { el = document.createElement('div'); el.innerHTML = '<i></i><b></b>'; el.lastChild.textContent = h.name; $('markers').append(el); this.markers.set(h.id, el); }
-      (h.mark ? v.set(...h.mark) : v.copy(m.position)).project(camera); el.hidden = h.gone || Math.abs(v.x) > .97;
-      if (!el.hidden) el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px)`;
-    }
-  }
+  /* ---------- Highlighting: main.js draws the glow while this is on ---------- */
+  highlight(on) { this.lit = on; $('spot').classList.toggle('on', on); }
 
   /* ---------- Text ---------- */
   label(h, e) {
@@ -115,4 +106,3 @@ export class UI {
   }
   line(text) { const el = $('line'); if (text) el.textContent = text; el.classList.toggle('on', !!text); }
 }
-const v = new THREE.Vector3();
