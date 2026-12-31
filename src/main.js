@@ -61,7 +61,7 @@ const grade = new ShaderPass({
     void main(){vec3 c=texture2D(tDiffuse,u).rgb;float l=dot(c,vec3(.3,.59,.11));
     c+=vec3(-.012,.004,.022)*(1.-smoothstep(0.,.35,l));c=mix(c,vec3(l)*vec3(.82,1.04,1.05),chill*.32);
     c=mix(vec3(l),c,1.08);
-    if(glow>0.){ // dim the room, then light up what can be clicked: soft halo, bright rim, slight fill
+    if(glow>0.){ // a soft halo and bright rim round what can be clicked; the objects themselves are left as they are
       float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); // scatters the samples so the halo has no steps
       vec3 k=texture2D(mask,u).rgb;float m=k.r,halo=0.,turns=0.,last=texture2D(mask,u+vec2(.866/asp,-.5)*.002).g;
       for(int i=0;i<12;i++){float a=float(i)*.5236;vec2 d=vec2(cos(a)/asp,sin(a));
@@ -69,8 +69,7 @@ const grade = new ShaderPass({
         halo+=texture2D(mask,u+q*j).r*.42+texture2D(mask,u+q*(1.+j)).r*.34+texture2D(mask,u+q*(2.+j)).r*.24;
         float e=texture2D(mask,u+d*.002).g;turns+=smoothstep(.02,.06,abs(e-last));last=e;}
       float rim=min(turns*.5,1.)*(1.-.75*smoothstep(2.2,3.6,turns)); // fine detail, like banisters, gets a fainter rim
-      c*=1.-.42*glow*(1.-m);
-      c+=glow*(vec3(1.,.72,.28)*(1.-pow(1.-halo/12.,2.6))*(1.-m)*(1.-.92*k.b)*1.05+vec3(1.,.86,.52)*rim*(1.-.7*k.b)*.6+vec3(1.,.74,.34)*m*(.13+c*.45));}vec2 p=(u-.5)*vec2(min(asp,1.6)/1.6,1.);c*=1.-smoothstep(.32,.86,length(p))*.72;
+      c+=glow*(vec3(1.,.72,.28)*(1.-pow(clamp(1.-halo/12.,0.,1.),2.6))*(1.-m)*(1.-.92*k.b)*1.05+vec3(1.,.86,.52)*rim*(1.-.7*k.b)*.6);}vec2 p=(u-.5)*vec2(min(asp,1.6)/1.6,1.);c*=1.-smoothstep(.32,.86,length(p))*.72;
     c+=(fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;gl_FragColor=vec4(c,1.);}`,
 });
 grade.uniforms.mask.value = glow.target.texture; composer.addPass(grade);
@@ -123,6 +122,8 @@ const ui = new UI({
     if (t.hot) return walkTo(t.hot, () => { if (verb === 'use') hero.reach = 1; return story.act(t.hot.id, verb); });
     if (verb === 'use') ui.hold(t.item); else say(story.item(t.item, verb));
   },
+  onDrag(...points) { hover = under(points); ui.label(hover, points[1], 78); },
+  onDrop(...points) { const h = under(points); if (h) useHeld(h); return !!h; },
   onItem(id) { // tapped in the inventory
     if (ui.held && ui.held !== id) { say(story.combine(ui.held, id)); ui.hold(null); } else ui.hold(ui.held ? null : id);
   },
@@ -150,6 +151,10 @@ function hush() { ui.line(null); sayTimer = 0; hero.talk = 0; }
 function walkTo(h, then) {
   hush(); target = { h, then }; path = nav.path(hero.pos, { x: h.stand[0], z: h.stand[1] }); if (path.length) mark(path.at(-1));
 }
+function useHeld(h) {
+  const item = ui.held; ui.hold(null); ui.label(null); walkTo(h, () => { hero.reach = 1; return story.useOn(item, h.id); });
+}
+function under(points) { return trip || !points[0] ? null : points.reduce((h, p) => h ?? pick(p), null); }
 function walkFloor() {
   hush(); target = null;
   if (!ray.ray.intersectPlane(plane, hit)) hit.set(hero.pos.x, 0, 0);
@@ -168,7 +173,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!h) { if (e.button === 0) walkFloor(); return; }
   ui.press(e, () => {
     const item = ui.held; if (!item) return walkTo(h, () => story.act(h.id, 'tap'));
-    ui.hold(null); ui.label(null); walkTo(h, () => { hero.reach = 1; return story.useOn(item, h.id); });
+    useHeld(h);
   }, () => ui.openCoin({ hot: h }, e.clientX, e.clientY));
 });
 function mark(p) { marker.position.x = p.x; marker.position.z = p.z; marker.userData.t = 1; }

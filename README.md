@@ -7,7 +7,7 @@ Built with [three.js](https://threejs.org), with no build step.
 
 - Click or tap the floor to walk, or an object to look at it. Arrow keys or WASD also walk.
 - Hold (or right-click) on an object for the verb coin: look, talk or use.
-- Hold the star button (or H) to make everything you can click glow. The satchel (I) holds what you've picked up: pick an item, then click what to use it on.
+- Hold the star button (or H) to make everything you can click glow. The satchel (I) holds what you've picked up: drag an item out onto whatever you want to use it on (or click the item, then the object).
 
 | File | What it holds |
 | --- | --- |

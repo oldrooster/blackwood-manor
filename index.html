@@ -53,7 +53,9 @@ canvas.hot{cursor:pointer}
 .coming{opacity:0;pointer-events:none}
 .fresh{animation:fresh .6s ease-out}
 @keyframes fresh{0%{transform:none;filter:brightness(2.2)}30%{transform:scale(1.24)}60%{transform:scale(.94)}100%{transform:none;filter:none}}
-#carry{position:fixed;left:0;top:0;width:52px;height:52px;filter:drop-shadow(0 3px 5px #000)}
+#carry{position:fixed;left:0;top:0;width:52px;height:52px;pointer-events:none;filter:drop-shadow(0 3px 5px #000)}
+#carry.drag{width:76px;height:76px;filter:drop-shadow(0 0 9px #ffc86099) drop-shadow(0 4px 7px #000)}
+#tray{transition:opacity .15s}#tray.tucked{opacity:0;pointer-events:none}
 /* Verb coin */
 #coin{position:fixed;width:216px;height:216px;margin:-108px 0 0 -108px;border-radius:50%;animation:coin .16s ease-out;
   background:radial-gradient(circle closest-side,#130d09 0 42%,#8d6a35 42.5% 43.5%,transparent 44.5%),radial-gradient(circle at 34% 26%,#5b4329,#24180f 70%);
