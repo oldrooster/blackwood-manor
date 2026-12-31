@@ -11,7 +11,7 @@
 6. `tests/check.mjs`: rewrite `play()` for your puzzles. `rules()` works for any game.
 7. `CLAUDE.md` and `README.md`: name, link, and anything about the feel that differs.
 
-The engine files (`main`, `ui`, `menu`, `options`, `glow`, `nav`, `build`, `stage`) should rarely need changing.
+The engine files (`main`, `ui`, `menu`, `options`, `audio`, `glow`, `nav`, `build`, `stage`) should rarely need changing.
 
 ## Measurements
 
@@ -30,6 +30,8 @@ the floor you can walk on is about `z = -2.45` to `2.9`, and the hero is about 1
    Exits are doorways in the back wall, made with `doorHole()` and `doorway()`. Each exit needs a hotspot with the same id.
 4. In `story.js`, write lines for each of its objects. An exit's `use` and `tap` are `{ go: 'studyDoor' }`.
 5. `npm test`, then `npm run shots -- study`.
+
+For footsteps and background sound, pass `floor`, `carpets` and `sounds` to `finish()`. See `docs/SOUND.md`.
 
 What `createStage(HW)` gives you (`HW` is half the room's width):
 

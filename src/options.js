@@ -5,6 +5,8 @@ import { GAME } from './game.js';
 const times = v => `${+v.toFixed(2)}×`, percent = v => `${Math.round(v * 100)}%`;
 export const OPTIONS = [
   { id: 'pace', name: 'Walking speed', min: .75, max: 3, step: .25, initial: 1, show: times },
+  { id: 'music', name: 'Music', min: 0, max: 1, step: .1, initial: .7, show: percent },
+  { id: 'effects', name: 'Sound effects', min: 0, max: 1, step: .1, initial: 1, show: percent },
   { id: 'reading', name: 'Time to read', min: .5, max: 3, step: .25, initial: 1, show: times, sample: true },
   { id: 'text', name: 'Text size', min: .8, max: 1.5, step: .1, initial: 1, show: percent, sample: true },
   { id: 'brightness', name: 'Brightness', min: .7, max: 1.8, step: .1, initial: 1, show: percent },

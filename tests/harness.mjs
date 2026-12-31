@@ -8,7 +8,7 @@ function playwright() {
   try { return require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); } catch { throw new Error('Run "npm install" and "npx playwright install chromium" first'); }
 }
 const CLOUD = '/opt/pw-browsers/chromium'; // where Claude Code's cloud machines keep it
-const mime = { '.js': 'text/javascript', '.html': 'text/html', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const mime = { '.js': 'text/javascript', '.html': 'text/html', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 
 export async function open({ touch = false, width = 1280, height = 720, live = false } = {}) {
   const srv = http.createServer((q, r) => {

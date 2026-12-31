@@ -6,7 +6,7 @@ import { open } from './harness.mjs';
 async function rules() {
   const g = await open({ width: 480, height: 270 });
   const wrong = await g.page.evaluate(async () => {
-    const { GAME } = await import('./src/game.js'), { ITEMS } = await import('./src/story.js'), bad = [];
+    const { GAME } = await import('./src/game.js'), { ITEMS } = await import('./src/story.js'), { SOUNDS, MUSIC } = await import('./src/sounds.js'), bad = [];
     for (const [id, r] of Object.entries(game.rooms)) {
       const near = Object.values(r.exits)[0], from = id === GAME.start.room ? GAME.start : { x: near.x, z: -1.5 }, seen = new Set();
       for (const { userData: h } of r.hot) {
@@ -26,6 +26,8 @@ async function rules() {
       for (const k of ['name', 'noun', 'look', 'talk']) if (!item[k]) bad.push(`item ${id}: no ${k}`);
       if (!(await fetch(`assets/icons/${id}.png`)).ok) bad.push(`item ${id}: no assets/icons/${id}.png`);
     }
+    for (const f of [...Object.values(SOUNDS).flatMap(s => s.files), MUSIC.file]) if (!(await fetch(`assets/sounds/${f}.mp3`)).ok) bad.push(`no assets/sounds/${f}.mp3`);
+    for (const [id, r] of Object.entries(game.rooms)) for (const n of [r.floor, ...(r.sounds ?? []).map(s => s.name)]) if (n && !SOUNDS[n]) bad.push(`${id}: no sound called "${n}" in sounds.js`);
     return bad;
   });
   assert.deepEqual(wrong, []);

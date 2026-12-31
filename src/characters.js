@@ -223,6 +223,7 @@ export class Investigator {
     this.speed = damp(this.speed, speed, 12, dt);
     const w = this.walk = damp(this.walk, speed > .15 ? 1 : 0, 9, dt), k = clamp(this.speed / WALK, 0, 1.1);
     const S = .7 + .22 * clamp((this.speed / WALK - 1) / 2, 0, 1), ph = this.phase = (this.phase + this.speed * dt / (S / .6)) % 1, TAU = Math.PI * 2;
+    const foot = Math.floor(ph * 2); if (foot !== this.foot) { this.foot = foot; if (w > .35) this.onStep?.(); } // a heel comes down
     const breathe = Math.sin(t * 1.7);
     const bob = -w * (.03 + .02 * Math.cos(ph * TAU * 2 - .6)) - (1 - w) * .004 * breathe;
     const sway = Math.sin(ph * TAU + .9) * .014 * w + (1 - w) * Math.sin(t * .6) * .006;

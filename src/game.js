@@ -13,8 +13,8 @@ export const GAME = {
 };
 
 // Things story.js can make happen beyond giving, losing and taking items
-export const effects = ({ rooms, ghost }) => ({
-  shelve() { rooms.drawing.shelve(); },
-  unlock() { rooms.drawing.unlock(); },
-  crown() { rooms.hall.crown(); ghost.summon(5.6, 2, -2.3); },
+export const effects = ({ rooms, ghost, sound }) => ({
+  shelve() { rooms.drawing.shelve(); sound.play('shelf', { x: 8.4 }); },
+  unlock() { rooms.drawing.unlock(); sound.play('lock', { x: -8.7 }); sound.play('door', { x: -8.7, delay: .5 }); },
+  crown() { rooms.hall.crown(); sound.play('stone', { x: .5 }); ghost.summon(5.6, 2, -2.3); },
 });

@@ -171,7 +171,9 @@ export function buildHall() {
   })));
 
   return finish({
-    bounds: { x0: -8.9, x1: 8.9, z0: -2.45, z1: 2.9 }, exits: { back: { x: DOOR, to: 'drawing', arrive: 'door' } }, foreground: M.fore.userData.mesh,
+    bounds: { x0: -8.9, x1: 8.9, z0: -2.45, z1: 2.9 }, exits: { back: { x: DOOR, to: 'drawing', arrive: 'door' } },
+    floor: 'marble', carpets: [[-6.7, 7.9, -.3, 1.4]],
+    sounds: [{ name: 'wind', x: 7, reach: 9, volume: 1.3 }, { name: 'fire', x: DOOR, reach: 1.6, volume: .45 }], foreground: M.fore.userData.mesh,
     lit: `vec3 e=vec3(${from.toArray().map(v => v.toFixed(3))}),f=vec3(${dir.toArray().map(v => v.toFixed(3))});float s=dot(q-e,f)/dot(f,f);float lit=smoothstep(3.*s,1.2*s,length(q-e-f*s));`,
     crown() { head.visible = true; },
     restore({ crowned }) { head.visible = crowned; },

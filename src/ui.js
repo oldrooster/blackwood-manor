@@ -16,9 +16,9 @@ export function onTap(el, fn) {
 
 export class UI {
   // onVerb(target, verb): target is { hot } or { item }.  onItem(id): an item was tapped in the satchel.
-  // onDrag(point, raised) and onDrop(point, raised): an item is over, or let go over, the room.
-  constructor({ onVerb, onItem, onDrag, onDrop }) {
-    Object.assign(this, { onVerb, onItem, onDrag, onDrop });
+  // onDrag(point, raised) and onDrop(point, raised): an item is over, or let go over, the room.  onLand(): an item reached the satchel.
+  constructor({ onVerb, onItem, onDrag, onDrop, onLand }) {
+    Object.assign(this, { onVerb, onItem, onDrag, onDrop, onLand });
     this.items = []; this.flying = new Set(); this.held = null; this.target = null; this.lit = false;
 
     this.verbs = [...document.querySelectorAll('#coin button')];
@@ -89,7 +89,7 @@ export class UI {
     const goal = this.open ? slot() : $('bag'), r = goal.getBoundingClientRect(), to = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     const land = () => {
       if (!this.flying.delete(id)) return;
-      el.remove(); slot()?.classList.remove('coming');
+      this.onLand?.(); el.remove(); slot()?.classList.remove('coming');
       this.bounce(this.open ? slot() : $('bag'));
     };
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !el.animate) return land();

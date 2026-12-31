@@ -344,7 +344,9 @@ export function buildDrawingRoom() {
 
   const spot = id => hotspots.find(h => h.id === id), chair = { at: props.book.position.clone(), turn: props.book.rotation.clone() };
   return finish({
-    bounds: { x0: -9.9, x1: 9.9, z0: -2.45, z1: 2.9 }, exits: { door: { x: -8.7, to: 'hall', arrive: 'back' } }, foreground: M.fore.userData.mesh,
+    bounds: { x0: -9.9, x1: 9.9, z0: -2.45, z1: 2.9 }, exits: { door: { x: -8.7, to: 'hall', arrive: 'back' } },
+    floor: 'wood', carpets: [[-3.4, 3.2, -.9, 2]],
+    sounds: [{ name: 'fire', x: 0, reach: 4.5 }, { name: 'wind', volume: .7 }, { name: 'clock', x: -6.5, reach: 3, every: 1 }], foreground: M.fore.userData.mesh,
     // Trace each mote back along the moonlight and see if it came through a window
     lit: `vec3 m=vec3(${MOON.toArray().map(v => v.toFixed(4))}),o=q-m*((q.z+3.)/m.z);float dx=min(abs(o.x-4.2),abs(o.x+4.2));float lit=step(dx,.9)*step(1.2,o.y)*step(o.y,4.4);`,
     take(id) { props[id].visible = false; spot(id).gone = true; },

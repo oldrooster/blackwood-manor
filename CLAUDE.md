@@ -27,14 +27,15 @@ Before pushing: `npm test`, and look at `npm run shots` if anything visual chang
 | A room's furniture, lights, clickable objects | `src/drawing.js`, `src/hall.js` |
 | What all rooms share: walls, doors, materials, candles, dust | `src/stage.js` |
 | The people and how they move | `src/characters.js` |
-| Player options (speed, text, brightness) | `src/options.js` |
+| Sounds and music | `src/sounds.js` (the list), `src/audio.js` (the player), a room's `sounds` and `floor` |
+| Player options (speed, sound, text, brightness) | `src/options.js` |
 | Settings menu, saving | `src/menu.js`, and `snapshot`/`restore` in `src/main.js` |
 | Verb coin, satchel, dragging, captions | `src/ui.js`, styles in `index.html` |
 | Camera, input, walking, colour grade, game loop | `src/main.js` |
 | Highlight glow, path-finding, modelling, textures | `src/glow.js`, `nav.js`, `build.js`, `textures.js` |
 
-Step-by-step guides: **`docs/MAKING-A-GAME.md`** (new game, room, object, item, option, character) and
-**`docs/LOOK.md`** (style, lighting, art prompts). Read the relevant one before that kind of work.
+Step-by-step guides: **`docs/MAKING-A-GAME.md`** (new game, room, object, item, option, character),
+**`docs/LOOK.md`** (style, lighting, art prompts) and **`docs/SOUND.md`** (effects, music, prompts). Read the relevant one before that kind of work.
 
 ## How it should feel
 
@@ -63,10 +64,12 @@ Decided with the project's owner. Keep to these unless asked to change them.
 - In shaders, clamp before `pow()`. A value a hair below zero is fine on some graphics chips and black on others.
 - One absurdly bright pixel becomes a white screen through the bloom. `stage.js` guards the lit materials.
 - New transparent things must go through `sortLayers` (done for everything in a room when the game starts).
+- No sound can play before the first press. `audio.js` handles it: call `sound.play()` freely, and it stays quiet until then.
 - Fixed times for walking should be divided by `options.pace`.
 
 ## Costs and privacy
 
+- Sound effects come from ElevenLabs and music from Gemini, both paid. Make each once, short, and vary it in code. See `docs/SOUND.md`.
 - Art comes from paid image generation (Gemini). Prefer textures painted in code (`textures.js`), reuse what is in
   `assets/`, and make several icons in one image. See `docs/LOOK.md`.
 - The repo and site are public. No keys or personal details in files.

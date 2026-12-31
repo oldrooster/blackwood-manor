@@ -9,6 +9,7 @@ import { options } from './options.js';
 import { Investigator, Ghost, WALK } from './characters.js';
 import { Nav } from './nav.js';
 import { loadArt } from './textures.js';
+import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { Menu } from './menu.js';
 import { Glow, sortLayers, SOLID, CAST } from './glow.js';
@@ -41,6 +42,11 @@ let room = rooms[GAME.start.room], nav = room.nav;
 
 const hero = new Investigator(room.scene), ghost = new Ghost(room.scene);
 hero.pos.set(GAME.start.x, 0, GAME.start.z);
+const sound = new Sound(); sound.enter(room.sounds);
+hero.onStep = () => {
+  const { x, z } = hero.pos, carpet = room.carpets?.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+  if (room.floor) sound.play(room.floor, { x, soft: carpet ? .8 : 0 });
+};
 const blob = room.shade(0, 0, .95, .8, .7);
 
 // Soft stage light that keeps the investigator readable
@@ -101,7 +107,7 @@ function leave(id) {
   const exit = room.exits[id]; hush(); target = null; keys.clear(); ui.closeCoin(); ui.label(null); hover = null;
   trip = { t: 0, out: true, dark: .8 / options.pace, swap: () => arrive(exit) }; path = [{ x: exit.x, z: -2.6 }, { x: exit.x, z: -4.3 }];
 }
-function enter(to) { room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ghost.dismiss(); camX = null; marker.userData.t = 0; }
+function enter(to) { room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ghost.dismiss(); sound.enter(room.sounds); camX = null; marker.userData.t = 0; }
 function arrive({ to, arrive: by }) {
   enter(to);
   const x = room.exits[by].x; hero.pos.set(x, 0, -4); hero.heading = wantHeading = 0;
@@ -124,6 +130,7 @@ const ui = new UI({
   },
   onDrag(...points) { hover = under(points); ui.label(hover, points[1], 78); },
   onDrop(...points) { const h = under(points); if (h) useHeld(h); return !!h; },
+  onLand() { sound.play('pickup'); },
   onItem(id) { // tapped in the inventory
     if (ui.held && ui.held !== id) { say(story.combine(ui.held, id)); ui.hold(null); } else ui.hold(ui.held ? null : id);
   },
@@ -134,7 +141,7 @@ function onScreen(id) {
   p.project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
 }
 const story = createStory({ give: id => ui.give(id, onScreen(id)), lose: id => ui.lose(id), take: id => room.take(id),
-  ...effects({ rooms, ghost }),
+  ...effects({ rooms, ghost, sound }),
 });
 
 /* ---------- Saving: everything needed to put the game back as it was ---------- */
@@ -151,11 +158,11 @@ function restore(s) {
   } };
 }
 const menu = new Menu({ snapshot, restore, fresh: snapshot(), onOption(o) {
-  applyOptions(); if (o?.sample && !trip) say('This is how long, and how large, my thoughts will be.');
+  applyOptions(); if (o?.id === 'effects') sound.play('pickup'); if (o?.sample && !trip) say('This is how long, and how large, my thoughts will be.');
 } });
 function applyOptions() {
   renderer.toneMappingExposure = EXPOSURE * options.brightness;
-  document.documentElement.style.setProperty('--text', options.text);
+  document.documentElement.style.setProperty('--text', options.text); sound.mix();
 }
 applyOptions();
 
@@ -239,7 +246,7 @@ export function step(dt) {
   else if (moving) hero.look.set(hero.pos.x + Math.sin(wantHeading) * 5, 1.5, hero.pos.z + Math.cos(wantHeading) * 5);
   hero.update(t, dt, speed, wantHeading);
   const haunt = ghost.update(t, dt, hero.pos, camX ?? 0);
-  room.update(t, dt, hero.pos, haunt);
+  room.update(t, dt, hero.pos, haunt); sound.update(t, dt, camX ?? 0, hero.pos.x, haunt);
 
   blob.position.x = hero.pos.x; blob.position.z = hero.pos.z;
   key.position.set(hero.pos.x - 2.6, 4.6, hero.pos.z + 5.4); key.target.position.set(hero.pos.x, 1.05, hero.pos.z);
@@ -265,7 +272,7 @@ function frame(now) {
   // Drop resolution on machines that cannot keep up
   if (++frames > 30 && raw < .5) { slow = damp(slow, raw > .026 ? 1 : 0, 1, raw); if (slow > .85 && ratio > .75) { ratio = Math.max(.75, ratio * .8); slow = 0; frames = 0; resize(); } }
 }
-if (location.hash === '#debug') window.game = { step, draw, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui, menu, snapshot, enter, story, options, applyOptions, hush };
+if (location.hash === '#debug') window.game = { step, draw, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui, menu, sound, snapshot, enter, story, options, applyOptions, hush };
 else renderer.setAnimationLoop(frame);
 step(0); draw();
 $('veil').classList.add('off');
