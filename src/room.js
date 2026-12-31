@@ -417,7 +417,7 @@ export function buildRoom(scene) {
   moon.target.position.set(0, 0, .8); moon.position.copy(moon.target.position).addScaledVector(MOON, -13);
   moon.castShadow = true; moon.shadow.mapSize.set(4096, 2048);
   Object.assign(moon.shadow.camera, { left: -12.5, right: 12.5, top: 6, bottom: -6, near: 1, far: 26 });
-  moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; moon.shadow.radius = 3;
+  moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; moon.shadow.radius = 1.2;
   scene.add(moon, moon.target);
   const lamp = (x, y, z, i, dist, c = '#ff9a4a') => { const l = new THREE.PointLight(c, i, dist, 1.8); l.position.set(x, y, z); l.userData.i = i; scene.add(l); return l; };
   const fire = lamp(0, .75, -1.95, 17, 10, '#ff7a2c');

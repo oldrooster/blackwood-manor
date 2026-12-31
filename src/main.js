@@ -16,7 +16,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
@@ -47,7 +47,7 @@ scene.add(key, key.target);
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .42, .7, .82); composer.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .176, .7, .82); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, chill: { value: 0 }, asp: { value: 1 } },
