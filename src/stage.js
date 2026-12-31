@@ -6,6 +6,11 @@ import { Kit, V } from './build.js';
 const { rnd } = T;
 export const BACK = -3, TOP = 5.6; // the back wall's z, and the ceiling height
 
+// Bump-mapped surfaces seen edge-on can produce a single absurdly bright (or invalid) pixel, which bloom
+// then smears over the whole screen. Swap those for the plain surface colour, in every lit material.
+THREE.ShaderChunk.opaque_fragment = `if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b < 90.)) outgoingLight = diffuseColor.rgb * .05;
+${THREE.ShaderChunk.opaque_fragment}`;
+
 export const std = (color, o = {}) => {
   const { grain, noCast, ...p } = o;
   const m = new THREE.MeshStandardMaterial({ color, roughness: .8, ...p });
