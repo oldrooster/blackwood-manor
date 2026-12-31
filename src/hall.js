@@ -174,5 +174,6 @@ export function buildHall() {
     bounds: { x0: -8.9, x1: 8.9, z0: -2.45, z1: 2.9 }, exits: { back: { x: DOOR, to: 'drawing', arrive: 'door' } }, foreground: M.fore.userData.mesh,
     lit: `vec3 e=vec3(${from.toArray().map(v => v.toFixed(3))}),f=vec3(${dir.toArray().map(v => v.toFixed(3))});float s=dot(q-e,f)/dot(f,f);float lit=smoothstep(3.*s,1.2*s,length(q-e-f*s));`,
     crown() { head.visible = true; },
+    restore({ crowned }) { head.visible = crowned; },
   });
 }

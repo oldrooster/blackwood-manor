@@ -10,8 +10,9 @@ import { Investigator, Ghost } from './characters.js';
 import { Nav } from './nav.js';
 import { loadArt } from './textures.js';
 import { UI } from './ui.js';
+import { Menu } from './menu.js';
 import { Glow, sortLayers, SOLID, CAST } from './glow.js';
-import { createStory } from './story.js';
+import { createStory, ITEMS } from './story.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
 const { damp, clamp } = THREE.MathUtils;
@@ -97,21 +98,22 @@ marker.rotation.x = -Math.PI / 2; marker.position.y = .06;
 const cast = [hero.root, ghost.group, blob, key, key.target, marker]; // these come with us
 for (const o of cast) sortLayers(o, CAST);
 room.scene.add(...cast);
-let trip = null; // { exit, t, out }: walking out through one door and in through the next
+let trip = null; // { t, out, dark, swap }: the screen goes dark at `dark`, swap() changes what's there, and it lights again
 function leave(id) {
   const exit = room.exits[id]; hush(); target = null; keys.clear(); ui.closeCoin(); ui.label(null); hover = null;
-  trip = { exit, t: 0, out: true }; path = [{ x: exit.x, z: -2.6 }, { x: exit.x, z: -4.3 }];
+  trip = { t: 0, out: true, dark: .8, swap: () => arrive(exit) }; path = [{ x: exit.x, z: -2.6 }, { x: exit.x, z: -4.3 }];
 }
+function enter(to) { room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ghost.dismiss(); camX = null; marker.userData.t = 0; }
 function arrive({ to, arrive: by }) {
-  room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ghost.dismiss();
-  const x = room.exits[by].x; hero.pos.set(x, 0, -4); hero.heading = wantHeading = 0; camX = null; marker.userData.t = 0;
+  enter(to);
+  const x = room.exits[by].x; hero.pos.set(x, 0, -4); hero.heading = wantHeading = 0;
   path = [{ x, z: -1.5 }];
 }
 function travel(dt) {
   trip.t += dt;
-  if (trip.out && trip.t > .8) $('fade').classList.add('on');
-  if (trip.out && trip.t > 1.4) { arrive(trip.exit); trip = { t: 0, out: false }; }
-  else if (!trip.out) { if (trip.t > .1) $('fade').classList.remove('on'); if (!path.length) trip = null; }
+  if (trip.out && trip.t > trip.dark) $('fade').classList.add('on');
+  if (trip.out && trip.t > trip.dark + .6) { trip.swap(); trip = { t: 0, out: false }; }
+  else if (!trip.out && trip.t > .1) { $('fade').classList.remove('on'); if (!path.length) trip = null; }
 }
 
 /* ---------- Pointing ---------- */
@@ -137,6 +139,21 @@ const story = createStory({ give: id => ui.give(id, onScreen(id)), lose: id => u
   shelve: () => rooms.drawing.shelve(), unlock: () => rooms.drawing.unlock(),
   crown: () => { rooms.hall.crown(); ghost.summon(5.6, 2, -2.3); },
 });
+
+/* ---------- Saving: everything needed to put the game back as it was ---------- */
+const snapshot = () => ({
+  room: Object.keys(rooms).find(k => rooms[k] === room), x: hero.pos.x, z: Math.max(hero.pos.z, -1.9), heading: wantHeading, // never mid-doorway
+  items: [...ui.items], ...story.state(),
+});
+function restore(s) {
+  hush(); target = null; path = []; keys.clear(); hover = null; ui.closeCoin(); ui.showBag(false);
+  trip = { t: 0, out: true, dark: 0, swap() {
+    enter(rooms[s.room] ? s.room : 'drawing'); const items = (s.items ?? []).filter(i => i in ITEMS);
+    story.restore(s); const now = { ...story.state(), items }; for (const r of Object.values(rooms)) r.restore(now); ui.restore(items);
+    hero.pos.set(s.x, 0, s.z); hero.heading = wantHeading = s.heading; hero.look.set(s.x + Math.sin(s.heading) * 5, 1.5, s.z + Math.cos(s.heading) * 5); path = []; hush();
+  } };
+}
+const menu = new Menu({ snapshot, restore, fresh: snapshot(), roomName: r => r === 'hall' ? 'Hallway' : 'Drawing room' });
 
 function pick(e) {
   mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera);
@@ -167,7 +184,7 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerleave', () => { hover = null; ui.label(null); });
 canvas.addEventListener('pointerdown', e => {
-  if (ui.swallow === e.timeStamp || trip) return; // that click only closed the coin, or we're mid-doorway
+  if (ui.swallow === e.timeStamp || menu.swallow === e.timeStamp || trip) return; // that click only closed the coin or menu, or we're mid-doorway
   const h = pick(e);
   if (e.button === 2 && ui.held) return ui.hold(null);
   if (!h) { if (e.button === 0) walkFloor(); return; }
@@ -180,7 +197,7 @@ function mark(p) { marker.position.x = p.x; marker.position.z = p.z; marker.user
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && !/^(Arrow|Key[WASD])/.test(e.code)) return;
-  if (e.code === 'Escape') { if (ui.target) ui.closeCoin(); else if (ui.held) ui.hold(null); else ui.showBag(false); }
+  if (e.code === 'Escape') { if (menu.open) menu.show(false); else if (ui.target) ui.closeCoin(); else if (ui.held) ui.hold(null); else ui.showBag(false); }
   if (e.code === 'KeyI') $('bag').click();
   if (e.code === 'KeyH') ui.highlight(true);
   if (!/^(Arrow|Key[WASD]$)/.test(e.code) || trip) return;
@@ -243,7 +260,7 @@ function frame(now) {
   // Drop resolution on machines that cannot keep up
   if (++frames > 30 && raw < .5) { slow = damp(slow, raw > .026 ? 1 : 0, 1, raw); if (slow > .85 && ratio > .75) { ratio = Math.max(.75, ratio * .8); slow = 0; frames = 0; resize(); } }
 }
-if (location.hash === '#debug') window.game = { step, draw, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui };
+if (location.hash === '#debug') window.game = { step, draw, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui, menu, snapshot };
 else renderer.setAnimationLoop(frame);
 step(0); draw();
 $('veil').classList.add('off');

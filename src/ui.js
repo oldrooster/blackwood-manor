@@ -5,6 +5,13 @@ const $ = id => document.getElementById(id);
 const icon = n => new URL(`../assets/icons/${n}.png`, import.meta.url).href;
 const HOLD = 380, SLOP = 14;
 
+// Buttons act as the finger lifts: browsers can swallow the click that follows a swipe. A click on its own is the keyboard.
+export function onTap(el, fn) {
+  let last = -1e9;
+  el.addEventListener('pointerup', e => { if (e.button || el.disabled || !el.contains(document.elementFromPoint(e.clientX, e.clientY))) return; last = e.timeStamp; fn(); });
+  el.addEventListener('click', e => { if (e.timeStamp - last > 700) fn(); });
+}
+
 export class UI {
   // onVerb(target, verb): target is { hot } or { item }.  onItem(id): an item was tapped in the satchel.
   // onDrag(point, raised) and onDrop(point, raised): an item is over, or let go over, the room.
@@ -31,10 +38,7 @@ export class UI {
     addEventListener('pointerdown', e => { if (this.target && !e.target.closest('#coin')) { this.closeCoin(); this.swallow = e.timeStamp; } }, true);
     addEventListener('contextmenu', e => e.preventDefault());
 
-    // Buttons act as the finger lifts: browsers can swallow the click that follows a swipe. A click on its own is the keyboard.
-    const bag = $('bag'), toggle = () => this.showBag(!this.open); this.tapped = -1e9;
-    bag.addEventListener('pointerup', e => { if (e.button || this.drag || !bag.contains(document.elementFromPoint(e.clientX, e.clientY))) return; this.tapped = e.timeStamp; toggle(); });
-    bag.addEventListener('click', e => { if (e.timeStamp - this.tapped > 700) toggle(); });
+    this.tapped = -1e9; onTap($('bag'), () => { if (!this.drag) this.showBag(!this.open); });
     // Glows only while held, by finger, mouse or key
     const spot = $('spot'), off = () => this.highlight(false);
     spot.addEventListener('pointerdown', e => { if (e.button === 0) { spot.setPointerCapture(e.pointerId); this.highlight(true); } });
@@ -97,6 +101,10 @@ export class UI {
     document.body.append(el);
     const a = el.animate(frames, { duration: 1150, fill: 'forwards' }); a.onfinish = a.oncancel = land;
   }
+  restore(items) { // a loaded game: no flights, no fuss
+    for (const el of document.querySelectorAll('.fly')) { for (const a of el.getAnimations()) { a.onfinish = a.oncancel = null; a.cancel(); } el.remove(); }
+    this.flying.clear(); this.closeCoin(); this.label(null); this.items = [...items]; this.showBag(false); this.drawTray();
+  }
   bounce(el) { el?.classList.add('fresh'); setTimeout(() => el?.classList.remove('fresh'), 700); }
   get open() { return !$('tray').hidden && !$('tray').classList.contains('tucked'); }
   lose(id) { this.items = this.items.filter(i => i !== id); if (this.held === id) this.hold(null); this.drawTray(); }
@@ -145,7 +153,7 @@ export class UI {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
   }
-  trayText(t) { $('trayText').textContent = t ?? (this.held ? `Use ${ITEMS[this.held].name} with…` : this.items.length ? 'Drag one onto something to use it. Hold for more.' : 'Your satchel is empty.'); }
+  trayText(t) { $('trayText').textContent = t ?? (this.held ? `Use ${ITEMS[this.held].name} with…` : this.items.length ? 'Drag to use. Hold for more.' : 'Your satchel is empty.'); }
   drawTray() {
     $('slots').replaceChildren(...this.items.map(id => {
       const b = document.createElement('button'); b.dataset.id = id; b.type = 'button'; b.setAttribute('aria-pressed', this.held === id); b.setAttribute('aria-label', ITEMS[id].name);

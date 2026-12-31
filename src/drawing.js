@@ -342,13 +342,20 @@ export function buildDrawingRoom() {
       gl_FragColor=vec4(vec3(.3,.48,.85)*.032*m,1.);}`,
   })));
 
+  const spot = id => hotspots.find(h => h.id === id), chair = { at: props.book.position.clone(), turn: props.book.rotation.clone() };
   return finish({
     bounds: { x0: -9.9, x1: 9.9, z0: -2.45, z1: 2.9 }, exits: { door: { x: -8.7, to: 'hall', arrive: 'back' } }, foreground: M.fore.userData.mesh,
     // Trace each mote back along the moonlight and see if it came through a window
     lit: `vec3 m=vec3(${MOON.toArray().map(v => v.toFixed(4))}),o=q-m*((q.z+3.)/m.z);float dx=min(abs(o.x-4.2),abs(o.x+4.2));float lit=step(dx,.9)*step(1.2,o.y)*step(o.y,4.4);`,
-    take(id) { props[id].visible = false; hotspots.find(h => h.id === id).gone = true; },
+    take(id) { props[id].visible = false; spot(id).gone = true; },
     shelve() { props.book.visible = true; props.book.position.set(8.45, 1.92, BACK + .4); props.book.rotation.set(0, -Math.PI / 2, 0); },
     unlock() { door.want = 1; },
+    restore({ items, unlocked, shelved, crowned }) {
+      props.book.position.copy(chair.at); props.book.rotation.copy(chair.turn);
+      for (const [id, gone] of [['book', shelved || items.includes('book')], ['skull', crowned || items.includes('skull')]]) { props[id].visible = !gone; spot(id).gone = gone; }
+      if (shelved) this.shelve();
+      door.want = door.now = unlocked ? 1 : 0;
+    },
     update(t, dt, hero) {
       pend.rotation.z = Math.sin(t * Math.PI) * .1;
       gaze.value = THREE.MathUtils.clamp(hero.x * 2.6, -9, 9);

@@ -124,6 +124,8 @@ export function createStory({ give, lose, take, shelve, unlock, crown }) {
   };
   const say = r => typeof r === 'function' ? r() : r;
   return {
+    state: () => ({ unlocked, shelved, crowned }),
+    restore(s) { unlocked = !!s.unlocked; shelved = !!s.shelved; crowned = !!s.crowned; },
     act: (id, verb) => say(script[id][verb] ?? script[id].look), // tap means look, unless it's a way out
     useOn: (item, id) => say(script[id][item] ?? spare[item]),
     item: (id, verb) => ITEMS[id][verb],

@@ -8,6 +8,7 @@ Built with [three.js](https://threejs.org), with no build step.
 - Click or tap the floor to walk, or an object to look at it. Arrow keys or WASD also walk.
 - Hold (or right-click) on an object for the verb coin: look, talk or use.
 - Hold the star button (or H) to make everything you can click glow. The satchel (I) holds what you've picked up: drag an item out onto whatever you want to use it on (or click the item, then the object).
+- The gear opens settings: save, load and restart. There is one save, kept in the browser.
 
 | File | What it holds |
 | --- | --- |
@@ -19,6 +20,7 @@ Built with [three.js](https://threejs.org), with no build step.
 | `src/story.js` | Every line and reaction, the items, and the puzzle |
 | `src/ui.js` | Verb coin, inventory, labels |
 | `src/nav.js` | Walkable floor and path-finding |
+| `src/menu.js` | The settings menu and the saved game |
 | `src/glow.js` | The glow round clickable objects. Each object's `glow` box says which surfaces belong to it |
 | `src/build.js` | Small modelling kit |
 | `src/textures.js` | Textures |
