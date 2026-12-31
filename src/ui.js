@@ -9,7 +9,7 @@ export class UI {
   // onVerb(target, verb): target is { hot } or { item }.  onItem(id): an item was tapped in the satchel.
   constructor({ onVerb, onItem }) {
     this.onVerb = onVerb; this.onItem = onItem;
-    this.items = []; this.held = null; this.target = null; this.lit = false;
+    this.items = []; this.flying = new Set(); this.held = null; this.target = null; this.lit = false;
 
     this.verbs = [...document.querySelectorAll('#coin button')];
     for (const b of this.verbs) {
@@ -36,6 +36,7 @@ export class UI {
     spot.addEventListener('pointerdown', e => { if (e.button === 0) { spot.setPointerCapture(e.pointerId); this.highlight(true); } });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'keyup']) spot.addEventListener(n, off);
     spot.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') this.highlight(true); });
+    for (const id in ITEMS) new Image().src = icon(id); // ready before they're needed
     this.drawTray();
   }
 
@@ -71,7 +72,27 @@ export class UI {
   choose(verb) { const t = this.target; if (!t) return; this.closeCoin(); this.onVerb(t, verb); }
 
   /* ---------- Inventory ---------- */
-  give(id) { this.items.push(id); this.drawTray(id); this.showBag(true); }
+  // The item flies from a point on screen into the satchel button, or into its slot if the satchel is open
+  give(id, from) {
+    this.items.push(id); this.flying.add(id); this.drawTray();
+    const el = new Image(), slot = () => $('slots').querySelector(`[data-id=${id}]`); el.src = icon(id); el.alt = ''; el.className = 'fly';
+    const goal = $('tray').hidden ? $('bag') : slot(), r = goal.getBoundingClientRect(), to = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    const land = () => {
+      if (!this.flying.delete(id)) return;
+      el.remove(); slot()?.classList.remove('coming');
+      const b = $('tray').hidden ? $('bag') : slot(); b?.classList.add('fresh'); setTimeout(() => b?.classList.remove('fresh'), 700);
+    };
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return land();
+    const at = (x, y, s, turn = 0) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s}) rotate(${turn}deg)`;
+    const up = Math.max(60, from.y - 56), bend = { x: from.x + (to.x - from.x) * .35, y: Math.min(up, to.y) - 40 }; // lifts, then curves over
+    const frames = [{ offset: 0, opacity: 0, transform: at(from.x, from.y, .35) }, { offset: .16, opacity: 1, transform: at(from.x, up, 1.12), easing: 'ease-out' }, { offset: .34, opacity: 1, transform: at(from.x, up, 1) }];
+    for (let i = 1; i <= 20; i++) {
+      const k = (i / 20) ** 1.7, j = 1 - k; // gathers speed as it goes
+      frames.push({ offset: .34 + i / 20 * .66, opacity: 1, transform: at(j * j * from.x + 2 * j * k * bend.x + k * k * to.x, j * j * up + 2 * j * k * bend.y + k * k * to.y, 1 - .62 * k, 14 * Math.sin(k * Math.PI)) });
+    }
+    document.body.append(el);
+    const a = el.animate(frames, { duration: 1150, fill: 'forwards' }); a.onfinish = a.oncancel = land;
+  }
   lose(id) { this.items = this.items.filter(i => i !== id); if (this.held === id) this.hold(null); this.drawTray(); }
   showBag(on) { $('tray').hidden = !on; $('bag').setAttribute('aria-expanded', on); if (!on) this.hold(null); }
   hold(id) {
@@ -82,10 +103,10 @@ export class UI {
   }
   follow(e) { if (e.pointerType !== 'touch') $('carry').style.transform = `translate(${e.clientX + 10}px,${e.clientY + 10}px)`; }
   trayText(t) { $('trayText').textContent = t ?? (this.held ? `Use ${ITEMS[this.held].name} with…` : this.items.length ? 'Pick one to use it. Hold for more.' : 'Your satchel is empty.'); }
-  drawTray(fresh) {
+  drawTray() {
     $('slots').replaceChildren(...this.items.map(id => {
       const b = document.createElement('button'); b.dataset.id = id; b.type = 'button'; b.setAttribute('aria-pressed', this.held === id); b.setAttribute('aria-label', ITEMS[id].name);
-      const im = new Image(); im.src = icon(id); im.alt = ''; im.draggable = false; b.append(im); if (id === fresh) b.classList.add('fresh');
+      const im = new Image(); im.src = icon(id); im.alt = ''; im.draggable = false; b.append(im); b.classList.toggle('coming', this.flying.has(id));
       b.addEventListener('pointerdown', e => { this.skip = false; this.press(e, () => {}, () => { this.skip = true; this.openCoin({ item: id }, e.clientX, e.clientY); }); });
       b.addEventListener('click', () => { if (this.skip) { this.skip = false; return; } this.onItem(id); });
       b.addEventListener('pointerenter', () => { if (!this.held) this.trayText(ITEMS[id].name); else if (this.held !== id) this.trayText(`Use ${ITEMS[this.held].name} with ${ITEMS[id].name}`); });

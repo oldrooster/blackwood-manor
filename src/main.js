@@ -127,7 +127,12 @@ const ui = new UI({
     if (ui.held && ui.held !== id) { say(story.combine(ui.held, id)); ui.hold(null); } else ui.hold(ui.held ? null : id);
   },
 });
-const story = createStory({ give: id => ui.give(id), lose: id => ui.lose(id), take: id => room.take(id),
+// Where an item is picked up: its own spot in the room, or her hands if it was given to her
+function onScreen(id) {
+  const spot = room.hot.find(m => m.userData.id === id)?.userData.at, p = spot ? new THREE.Vector3(...spot) : hero.pos.clone().setY(1.15);
+  p.project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
+}
+const story = createStory({ give: id => ui.give(id, onScreen(id)), lose: id => ui.lose(id), take: id => room.take(id),
   shelve: () => rooms.drawing.shelve(), unlock: () => rooms.drawing.unlock(),
   crown: () => { rooms.hall.crown(); ghost.summon(5.6, 2, -2.3); },
 });
