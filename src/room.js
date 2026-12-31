@@ -139,7 +139,7 @@ export function buildRoom(scene) {
       }
     });
   }
-  hotspots.push({ name: 'Moonlit window', at: [4.2, 3, -2.9], size: [1.9, 3.4, .3], stand: [4.2, -1.7], face: Math.PI, line: 'The moon hasn’t moved since I arrived. Nor has the owl.' });
+  hotspots.push({ id: 'window', name: 'Moonlit window', at: [4.2, 3, -2.9], size: [1.9, 3.4, .3], stand: [4.2, -1.7], face: Math.PI });
 
   /* ---------- Door ---------- */
   k.at(-8.7, 0, BACK, 0, () => {
@@ -156,7 +156,7 @@ export function buildRoom(scene) {
     k.add(M.brass, new THREE.TorusGeometry(.085, .017, 8, 20), .52, 1.2, .15, .15, 0, 0); k.ball(M.brass, .036, .52, 1.29, .14);
     k.box(M.stone, 2.1, .06, .5, 0, 0, .25, .02);
   });
-  hotspots.push({ name: 'Hall door', at: [-8.7, 1.65, -2.8], size: [1.7, 3.3, .4], stand: [-8.7, -1.9], face: Math.PI, line: 'Locked. From this side, which is not where the key is.' });
+  hotspots.push({ id: 'door', name: 'Hall door', at: [-8.7, 1.65, -2.8], size: [1.7, 3.3, .4], stand: [-8.7, -1.9], face: Math.PI });
 
   /* ---------- Fireplace ---------- */
   k.at(0, 0, BACK, 0, () => {
@@ -186,14 +186,10 @@ export function buildRoom(scene) {
     for (const s of [-1, 1]) k.cyl(M.iron, .01, .01, .62, 1.55 + s * .08, .5, .9, .03, 0, s * .05);
     // Mantel clutter
     candle(-1.08, 1.84, .68, .24); candle(-.93, 1.84, .74, .13); candle(1.12, 1.84, .7, .18);
-    k.at(.72, 1.83, .7, -.25, () => { // skull
-      k.ball(M.bone, .1, 0, .12, 0, 0, 0, 0, .9, .95, 1.1); k.box(M.bone, .1, .08, .1, 0, 0, .05, .03);
-      for (const s of [-1, 1]) k.ball(M.near, .028, s * .038, .115, .087); k.ball(M.near, .012, 0, .075, .1);
-    });
     k.lathe(M.china, [[.05, 0], [.06, .02], [.1, .12], [.08, .22], [.035, .28], [.05, .33]], -.62, 1.83, .7, 16);
   });
   block(-1.75, 1.75, -3, -1.75);
-  hotspots.push({ name: 'Fireplace', at: [0, .8, -2.3], size: [2.2, 1.5, .8], stand: [-.6, -1.3], face: 2.9, line: 'A roaring fire, and nobody home to light it. It gives no heat at all.' });
+  hotspots.push({ id: 'fire', name: 'Fireplace', at: [0, .8, -2.3], size: [2.2, 1.5, .8], stand: [-.6, -1.3], face: 2.9 });
 
   // Lord Blackwood
   // Slides the painted irises sideways inside the eyelids.
@@ -215,7 +211,7 @@ export function buildRoom(scene) {
     }
     k.ball(M.gold, .13, 0, ph / 2 + .15, .06, 0, 0, 0, 1.5, .9, .5); k.ball(M.gold, .06, 0, ph / 2 + .22, .1);
   }, .03, .018);
-  hotspots.push({ name: 'Lord Blackwood', at: [0, 3.1, -2.4], size: [1.4, 1.8, .2], stand: [.5, -1.2], face: Math.PI + .2, line: 'Lord Blackwood, 1841. His eyes were painted by someone who understood grudges.' });
+  hotspots.push({ id: 'portrait', name: 'Lord Blackwood', mark: [0, 2.75, -2.4], at: [0, 3.1, -2.4], size: [1.4, 1.8, .2], stand: [.5, -1.2], face: Math.PI + .2 });
 
   /* ---------- Sconces and small pictures ---------- */
   for (const s of [-1, 1]) k.at(s * 2.12, 2.7, BACK, 0, () => {
@@ -247,7 +243,7 @@ export function buildRoom(scene) {
   const bob = new THREE.Mesh(new THREE.SphereGeometry(.1, 20, 12), M.brass); bob.position.y = -.88; bob.scale.z = .3;
   pend.add(rod, bob); scene.add(pend);
   block(-7, -6, -3, -2.35);
-  hotspots.push({ name: 'Longcase clock', at: [-6.5, 1.6, -2.6], size: [.95, 3.2, .6], stand: [-6.1, -1.6], face: 3.5, line: 'One minute to midnight. It ticks, but it doesn’t mean it.' });
+  hotspots.push({ id: 'clock', name: 'Longcase clock', at: [-6.5, 1.6, -2.6], size: [.95, 3.2, .6], stand: [-6.1, -1.6], face: 3.5 });
 
   /* ---------- Sheeted chair ---------- */
   {
@@ -266,7 +262,7 @@ export function buildRoom(scene) {
     k.at(-4, 0, -1.75, .35, () => k.add(M.sheet, g, 0, 0, 0, 0, 0, 0, 1.25, 1.12, 1.2));
   }
   block(-4.65, -3.35, -2.4, -1.15);
-  hotspots.push({ name: 'Something under a sheet', at: [-4, .8, -1.7], size: [1.3, 1.5, 1.2], stand: [-3.1, -.8], face: -2.2, line: 'It’s only a chair. I’m going to keep telling myself it’s only a chair.' });
+  hotspots.push({ id: 'sheet', name: 'Something under a sheet', at: [-4, .8, -1.7], size: [1.3, 1.5, 1.2], stand: [-3.1, -.8], face: -2.2 });
 
   /* ---------- Armchair and side table ---------- */
   k.at(2.5, 0, -1.05, -.62, () => {
@@ -290,7 +286,7 @@ export function buildRoom(scene) {
     candle(.08, .755, -.13, .2, .03);
   });
   block(3.1, 3.8, -1.85, -1.15);
-  hotspots.push({ name: 'Wing chair', at: [2.5, .8, -1.05], size: [1, 1.5, 1], stand: [1.5, -.3], face: 2.2, line: 'The cushion is still warm, and the tea is still steeping.' });
+  hotspots.push({ id: 'chair', name: 'Wing chair', mark: [2.45, 1.5, -1.2], at: [2.5, .8, -1.05], size: [1, 1.5, 1], stand: [1.5, -.3], face: 2.2 });
 
   /* ---------- Suit of armour ---------- */
   k.at(6.25, 0, -2.35, -.12, () => {
@@ -317,7 +313,7 @@ export function buildRoom(scene) {
     k.add(S, new THREE.ExtrudeGeometry(axe, { depth: .012, bevelSize: .006, bevelThickness: .006, bevelSegments: 1 }), -.41, 2.76, .255);
   });
   block(5.7, 6.75, -3, -1.9);
-  hotspots.push({ name: 'Suit of armour', at: [6.25, 1.4, -2.3], size: [.95, 2.8, .7], stand: [5.6, -1.4], face: 2.6, line: 'Polished this morning. Someone here has their priorities.' });
+  hotspots.push({ id: 'armour', name: 'Suit of armour', at: [6.25, 1.4, -2.3], size: [.95, 2.8, .7], stand: [5.6, -1.4], face: 2.6 });
 
   /* ---------- Bookcase ---------- */
   const books = [];
@@ -354,7 +350,7 @@ export function buildRoom(scene) {
   });
   bookMesh.castShadow = bookMesh.receiveShadow = true; scene.add(bookMesh);
   block(7, 10.5, -3, -1.85);
-  hotspots.push({ name: 'Bookcase', at: [8.75, 2.1, -2.6], size: [3.2, 4.3, .8], stand: [8.6, -1.3], face: Math.PI, line: 'Every spine reads “Blackwood”. Volume nine is missing, and the dust says recently.' });
+  hotspots.push({ id: 'bookcase', name: 'Bookcase', at: [8.75, 2.1, -2.6], size: [3.2, 4.3, .8], stand: [8.6, -1.3], face: Math.PI });
 
   /* ---------- Candelabrum and chandelier ---------- */
   k.at(-2.45, 0, -2.3, .3, () => {
@@ -384,6 +380,26 @@ export function buildRoom(scene) {
   });
 
   k.flush(scene);
+
+  /* ---------- Things you can pick up: each is its own group, so it can move or vanish ---------- */
+  const prop = (x, y, z, rx, ry, build) => {
+    const g = new THREE.Group(), pk = new Kit(); build(pk); pk.flush(g);
+    g.position.set(x, y, z); g.rotation.set(rx, ry, 0, 'YXZ'); scene.add(g); return g;
+  };
+  const props = {
+    skull: prop(.72, 1.83, BACK + .7, 0, -.25, p => {
+      p.ball(M.bone, .1, 0, .12, 0, 0, 0, 0, .9, .95, 1.1); p.box(M.bone, .1, .08, .1, 0, 0, .05, .03);
+      for (const s of [-1, 1]) p.ball(M.near, .028, s * .038, .115, .087); p.ball(M.near, .012, 0, .075, .1);
+    }),
+    book: prop(2.55, .635, -1.1, -.2, -.45, p => p.at(0, 0, 0, Math.PI / 2, () => {
+      const red = std('#8c2320', { roughness: .55 });
+      p.box(red, .075, .38, .29, 0, 0, 0, .012); p.box(M.paper, .055, .36, .29, 0, .01, -.008, .004);
+      for (const y of [.06, .27]) p.box(M.gold, .081, .022, .296, 0, y, 0, .006);
+      for (const s of [-1, 1]) p.ball(M.gold, .04, s * .036, .185, 0, 0, 0, 0, .25, 1, 1);
+    })),
+  };
+  hotspots.push({ id: 'skull', name: 'Skull', small: true, at: [.72, 1.95, -2.28], size: [.36, .36, .36], stand: [.75, -1.3], face: Math.PI });
+  hotspots.push({ id: 'book', name: 'Red book', small: true, at: [2.55, .83, -1.08], size: [.42, .48, .3], stand: [1.62, -.35], face: 2.2 });
 
   /* ---------- Rug, contact shadows, cobwebs ---------- */
   const rugG = new THREE.PlaneGeometry(6.6, 2.9, 90, 40), rp = rugG.attributes.position;
@@ -496,6 +512,8 @@ export function buildRoom(scene) {
 
   const cold = new THREE.Color('#7fc4d0'), base = [fire, ...warm].map(l => l.color.clone());
   return {
+    take(id) { props[id].visible = false; hotspots.find(h => h.id === id).gone = true; },
+    shelve() { props.book.visible = true; props.book.position.set(8.45, 1.92, BACK + .4); props.book.rotation.set(0, -Math.PI / 2, 0); },
     hot, obstacles, px, shade, foreground: M.fore.userData.mesh,
     bounds: { x0: -9.9, x1: 9.9, z0: -2.45, z1: 2.9 },
     update(t, hero, haunting) {

@@ -210,7 +210,7 @@ export class Investigator {
     this.light = new THREE.PointLight('#ffa050', 3.6, 6.5, 1.6); this.light.position.y = -.22; L.add(this.light); this.halo = halo;
 
     this.pos = this.root.position; this.heading = .5; this.phase = 0; this.walk = 0; this.speed = 0; this.swing = 0; this.swingV = 0;
-    this.blink = 2; this.look = V(0, 1.5, 9); this.lookYaw = 0; this.lookPitch = 0; this.talk = 0;
+    this.blink = 2; this.look = V(0, 1.5, 9); this.lookYaw = 0; this.lookPitch = 0; this.talk = 0; this.reach = 0; // reach counts down from 1
   }
 
   // speed: metres per second actually travelled this frame
@@ -259,11 +259,13 @@ export class Investigator {
       e.lid.rotation.x = lerp(-.44, .8, shut); e.brow.position.y = .068 + (this.talk > 0 ? .005 * Math.sin(t * 4 + e.s) : 0) - shut * .003;
     }
 
+    this.reach = Math.max(0, this.reach - dt * 1.1);
     /* Arms: left swings, right carries the lantern */
     for (const A of this.arms) {
       const sw = Math.sin(ph * TAU) * w * (A.s > 0 ? -1 : 1);
       if (A.s < 0) A.wrist.set(-.215 - .015 * w, -.05 + Math.abs(sw) * .035 + breathe * .003, .04 + sw * .21 * k);
       else A.wrist.set(.2, .2 + breathe * .005 + sw * .012, .27 + sw * .035);
+      if (A.s < 0) A.wrist.lerp(REACH, smoothstep(Math.sin(this.reach * Math.PI), 0, .8));
       bend(A.sh, A.wrist, .26, .25, A.s < 0 ? ELBOW_L : ELBOW_R, A.elbow);
       A.limb.update(A.sh, A.elbow, A.wrist);
       A.hand.position.copy(A.wrist);
@@ -303,7 +305,7 @@ export class Investigator {
     p.needsUpdate = true; this.tail.computeVertexNormals();
   }
 }
-const FWD = V(0, 0, 1), DOWN = V(0, -1, 0), ELBOW_L = V(-.35, 0, -1), ELBOW_R = V(.45, -.5, -.6), tmpHip = V(), tmpV = V();
+const FWD = V(0, 0, 1), DOWN = V(0, -1, 0), ELBOW_L = V(-.35, 0, -1), ELBOW_R = V(.45, -.5, -.6), REACH = V(-.1, .27, .42), tmpHip = V(), tmpV = V();
 
 /* The lady of the house: drifts in at the far end of the room and dissolves if you get close. */
 export class Ghost {

@@ -8,6 +8,8 @@ import { buildRoom } from './room.js';
 import { Investigator, Ghost } from './characters.js';
 import { Nav } from './nav.js';
 import { loadArt } from './textures.js';
+import { UI } from './ui.js';
+import { createStory } from './story.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
 const { damp, clamp } = THREE.MathUtils;
@@ -78,39 +80,59 @@ marker.rotation.x = -Math.PI / 2; marker.position.y = .06; scene.add(marker);
 /* ---------- Pointing ---------- */
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 let path = [], target = null, wantHeading = .9, hover = null, sayTimer = 0;
-const heroBox = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.9, .5));
+
+const ui = new UI({
+  onVerb(t, verb) { // chosen on the coin
+    if (t.hot) return walkTo(t.hot, () => { if (verb === 'use') hero.reach = 1; return story.act(t.hot.id, verb); });
+    if (verb === 'use') ui.hold(t.item); else say(story.item(t.item, verb));
+  },
+  onItem(id) { // tapped in the inventory
+    if (ui.held && ui.held !== id) { say(story.combine(ui.held, id)); ui.hold(null); } else ui.hold(ui.held ? null : id);
+  },
+});
+const story = createStory({ give: id => ui.give(id), lose: id => ui.lose(id), take: id => room.take(id), shelve: () => room.shelve() });
 
 function pick(e) {
   mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera);
-  return ray.intersectObjects(room.hot, false)[0]?.object.userData ?? null;
+  const hits = ray.intersectObjects(room.hot, false).map(h => h.object.userData).filter(h => !h.gone);
+  return hits.find(h => h.small) ?? hits[0] ?? null; // small things win over the furniture they sit on
 }
-function say(text) {
-  const el = $('line'); el.textContent = text; el.classList.add('on');
-  sayTimer = 2.2 + text.length * .055; hero.talk = 1 + text.length * .03;
+function say(text) { ui.line(text); sayTimer = 2.2 + text.length * .055; hero.talk = 1 + text.length * .03; }
+function hush() { ui.line(null); sayTimer = 0; hero.talk = 0; }
+function walkTo(h, then) {
+  hush(); target = { h, then }; path = nav.path(hero.pos, { x: h.stand[0], z: h.stand[1] }); if (path.length) mark(path.at(-1));
 }
-function hush() { $('line').classList.remove('on'); sayTimer = 0; hero.talk = 0; }
+function walkFloor() {
+  hush(); target = null;
+  if (!ray.ray.intersectPlane(plane, hit)) hit.set(hero.pos.x, 0, 0);
+  if (ray.ray.direction.y > -.02 || hit.z < -2.4) { ray.ray.at((-2 - ray.ray.origin.z) / ray.ray.direction.z, hit); hit.z = -2; } // up the wall: go to the floor beneath
+  path = nav.path(hero.pos, hit); if (path.length) mark(path.at(-1));
+}
 
 canvas.addEventListener('pointermove', e => {
-  hover = e.pointerType === 'touch' ? null : pick(e); canvas.classList.toggle('hot', !!hover);
-  const l = $('label'); l.classList.toggle('on', !!hover);
-  if (hover) { l.textContent = hover.name; const x = Math.min(e.clientX + 18, innerWidth - l.offsetWidth - 12); l.style.transform = `translate(${x}px,${Math.max(8, e.clientY - 34)}px)`; }
+  hover = e.pointerType === 'touch' || ui.target ? null : pick(e); canvas.classList.toggle('hot', !!hover); ui.label(hover, e);
 });
-canvas.addEventListener('pointerleave', () => { hover = null; $('label').classList.remove('on'); });
+canvas.addEventListener('pointerleave', () => { hover = null; ui.label(null); });
 canvas.addEventListener('pointerdown', e => {
-  const h = pick(e); hush(); $('hint').classList.add('off');
-  if (h) { target = h; path = nav.path(hero.pos, { x: h.stand[0], z: h.stand[1] }); if (path.length) mark(path.at(-1)); return; }
-  target = null;
-  if (!ray.ray.intersectPlane(plane, hit)) hit.set(hero.pos.x, 0, 0);
-  if (hit.z < -3) hit.z = -2.2; // clicked up the wall: go to the floor beneath it
-  if (ray.ray.direction.y > -.02 || hit.z < -2.4) { ray.ray.at((-2 - ray.ray.origin.z) / ray.ray.direction.z, hit); hit.z = -2; }
-  path = nav.path(hero.pos, hit); if (path.length) mark(path.at(-1));
+  if (ui.swallow === e.timeStamp) return; // that click only closed the coin
+  const h = pick(e);
+  if (e.button === 2 && ui.held) return ui.hold(null);
+  if (!h) { if (e.button === 0) walkFloor(); return; }
+  ui.press(e, () => {
+    const item = ui.held; if (!item) return walkTo(h, () => story.act(h.id, 'look'));
+    ui.hold(null); walkTo(h, () => { hero.reach = 1; return story.useOn(item, h.id); });
+  }, () => ui.openCoin({ hot: h }, e.clientX, e.clientY));
 });
 function mark(p) { marker.position.x = p.x; marker.position.z = p.z; marker.userData.t = 1; }
 
 const keys = new Set();
 addEventListener('keydown', e => {
-  if (!/^(Arrow|Key[WASD]$)/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
-  e.preventDefault(); keys.add(e.code); path = []; target = null; $('hint').classList.add('off');
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && !/^(Arrow|Key[WASD])/.test(e.code)) return;
+  if (e.code === 'Escape') { if (ui.target) ui.closeCoin(); else if (ui.held) ui.hold(null); else ui.showBag(false); }
+  if (e.code === 'KeyI') $('bag').click();
+  if (e.code === 'KeyH') $('spot').click();
+  if (!/^(Arrow|Key[WASD]$)/.test(e.code)) return;
+  e.preventDefault(); keys.add(e.code); path = []; target = null;
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 const held = (a, b) => keys.has(a) || keys.has(b) ? 1 : 0;
@@ -134,7 +156,7 @@ export function step(dt) {
     if (d <= vel * dt + .004) { hero.pos.x = p.x; hero.pos.z = p.z; path.shift(); }
     else { hero.pos.x += dx / d * vel * dt; hero.pos.z += dz / d * vel * dt; wantHeading = Math.atan2(dx, dz); }
   } else {
-    if (target) { wantHeading = target.face; say(target.line); hero.look.set(...target.at); target = null; }
+    if (target) { const { h, then } = target; target = null; wantHeading = h.face; hero.look.set(...h.at); say(then()); }
   }
   const speed = dt ? Math.hypot(hero.pos.x - ox, hero.pos.z - oz) / dt : 0; if (!moving) vel = 0;
 
@@ -155,6 +177,7 @@ export function step(dt) {
   const drift = still ? 0 : Math.sin(t * .23) * .05;
   camera.position.set(camX * .93 + drift, 2.55 + (still ? 0 : Math.sin(t * .31) * .025), 11.2);
   camera.lookAt(camX, 2.02, 0);
+  camera.updateMatrixWorld(); ui.mark(room.hot, camera);
   grade.uniforms.t.value = t; grade.uniforms.chill.value = haunt;
 }
 
@@ -165,7 +188,7 @@ function frame(now) {
   // Drop resolution on machines that cannot keep up
   if (++frames > 30 && raw < .5) { slow = damp(slow, raw > .026 ? 1 : 0, 1, raw); if (slow > .85 && ratio > .75) { ratio = Math.max(.75, ratio * .8); slow = 0; frames = 0; resize(); } }
 }
-if (location.hash === '#debug') window.game = { step, composer, hero, ghost, camera, scene, nav, room, say, renderer };
+if (location.hash === '#debug') window.game = { step, composer, hero, ghost, camera, scene, nav, room, say, renderer, ui };
 else renderer.setAnimationLoop(frame);
 step(0); composer.render();
 $('veil').classList.add('off');
