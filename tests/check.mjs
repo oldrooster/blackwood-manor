@@ -111,8 +111,21 @@ async function title(how) {
   await g.page.waitForFunction(() => document.getElementById('veil').classList.contains('off')); assert.deepEqual(g.problems, []); await g.close();
 }
 
+// A phone on its side. Touches must land where things are drawn, even when the browser is wrong about its own height, as iPhones can be
+async function landscape() {
+  const g = await open({ touch: true, width: 844, height: 340 });
+  await g.page.evaluate(() => { Object.defineProperty(window, 'innerHeight', { value: 410, configurable: true }); dispatchEvent(new Event('resize')); });
+  assert.match(await g.tap('gates'), /^Chained shut/);
+  for (const [sel, open] of [['#bag', 'satchel'], ['#gear', 'menu']]) { // both edges of each button, and nothing just below it
+    const r = await g.page.locator(sel).boundingBox(), x = r.x + r.width / 2, tap = async y => { await g.down(x, y); await g.up(); await g.wait(60); return (await g.state())[open]; };
+    assert.equal(await tap(r.y + 6), true); assert.equal(await tap(r.y + r.height - 6), false); assert.equal(await tap(r.y + r.height + 6), false);
+  }
+  const at = await g.page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<i style="position:absolute;top:900px">x</i>'); scrollTo(0, 80); const v = scrollY; return v; });
+  assert.equal(at, 0, 'the page must not scroll'); assert.deepEqual(g.problems, []); await g.close();
+}
+
 const PC = { width: 960, height: 540 }, PHONE = { touch: true, width: 390, height: 780 };
-const jobs = { rules: rules(), 'title, touch': title({ touch: true, width: 390, height: 780 }), 'mouse, first half': play({ ...PC, menus: true }, 1), 'mouse, second half': play(PC, 2, 'leave'), 'touch, first half': play(PHONE, 1), 'touch, second half': play(PHONE, 2, 'stay') };
+const jobs = { rules: rules(), 'title, touch': title({ touch: true, width: 390, height: 780 }), 'phone on its side': landscape(), 'mouse, first half': play({ ...PC, menus: true }, 1), 'mouse, second half': play(PC, 2, 'leave'), 'touch, first half': play(PHONE, 1), 'touch, second half': play(PHONE, 2, 'stay') };
 const done = await Promise.allSettled(Object.values(jobs));
 done.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', Object.keys(jobs)[i], r.reason?.stack ?? ''));
 process.exit(done.every(r => r.status === 'fulfilled') ? 0 : 1);

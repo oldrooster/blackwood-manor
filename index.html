@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#07080c;color:#efe3c8;overflow:hidden;color-scheme:dark;
+/* Pinned and untouchable: if iOS can scroll or zoom the page at all, buttons are drawn in one place and felt in another */
+html,body{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;margin:0;background:#07080c;color:#efe3c8;overflow:hidden;color-scheme:dark;
   font:20px/1.4 "IM Fell English",Georgia,serif}
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}

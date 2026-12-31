@@ -68,6 +68,7 @@ Decided with the project's owner. Keep to these unless asked to change them.
 - The place is saved by itself after every step, under `<id>.auto`, for the title's Continue. `items()` in `story.js` hands back anything a half-finished scene lost.
 - Buttons use `onTap` from `ui.js`, not `click`. Phones drop the click after a swipe, and a late click can land on
   whatever just appeared under the finger.
+- On iPhones `innerHeight` can be wrong and the page can shift, putting touches beside what is drawn. Use `frameBox` in `main.js` for the picture's size, and keep `html` and `body` pinned.
 - In shaders, clamp before `pow()`. A value a hair below zero is fine on some graphics chips and black on others.
 - One absurdly bright pixel becomes a white screen through the bloom. `stage.js` guards the lit materials.
 - New transparent things must go through `sortLayers` (done for everything in a room when the game starts).

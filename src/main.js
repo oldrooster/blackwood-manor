@@ -92,8 +92,11 @@ const grade = new ShaderPass({
 grade.uniforms.mask.value = glow.target.texture; composer.addPass(grade);
 
 let ratio = Math.min(devicePixelRatio, 2);
+// Measured from the picture itself. On iPhones innerHeight can be stale after turning the phone, or leave out the toolbar
+const frameBox = { x: 0, y: 0, w: 0, h: 0 };
+function measure() { const r = renderer.domElement.getBoundingClientRect(); Object.assign(frameBox, { x: r.left, y: r.top, w: r.width, h: r.height }); }
 function resize() {
-  const w = innerWidth, h = innerHeight; if (!w || !h) return;
+  measure(); const { w, h } = frameBox; if (!w || !h) return;
   camera.aspect = w / h;
   // On narrow screens pull the view in so that the figure stays a good size
   camera.fov = camera.aspect < 1 ? 37 : 30; camera.updateProjectionMatrix();
@@ -101,8 +104,12 @@ function resize() {
   ready = true; for (const r of built.values()) fit(r);
   grade.uniforms.asp.value = camera.aspect;
 }
-function fit(r) { r.foreground.visible = camera.aspect > 1.2; r.px.value = innerHeight * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); }
-addEventListener('resize', resize); resize();
+function fit(r) { r.foreground.visible = camera.aspect > 1.2; r.px.value = frameBox.h * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+resize(); new ResizeObserver(resize).observe(renderer.domElement);
+// Turning the phone, or its toolbar sliding away, can leave the page shifted. Put it back, now and once things have settled
+const pin = () => { if (scrollX || scrollY) scrollTo(0, 0); }, settled = () => { pin(); setTimeout(pin, 350); setTimeout(pin, 1000); };
+for (const n of ['resize', 'orientationchange', 'scroll', 'pageshow']) addEventListener(n, settled);
+visualViewport?.addEventListener('resize', settled);
 
 let queue = [], voice = '', busy = 0, jolt = 0, dark = 0, darkFor = 0, later = [];
 let path = [], target = null, wantHeading = GAME.start.heading, hover = null, sayTimer = 0, vel = 0, camX = null, t = 0;
@@ -175,7 +182,7 @@ const ui = new UI({
 // Where an item is picked up: its own spot in the room, or her hands if it was given to her
 function onScreen(id) {
   const spot = room.hot.find(m => m.userData.id === id)?.userData.at, p = spot ? new THREE.Vector3(...spot) : hero.pos.clone().setY(1.15);
-  p.project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
+  p.project(camera); return { x: frameBox.x + (p.x + 1) / 2 * frameBox.w, y: frameBox.y + (1 - p.y) / 2 * frameBox.h };
 }
 const story = createStory({ give: id => ui.give(id, onScreen(id)), lose: id => ui.lose(id), take: id => { const h = room.hot.find(m => m.userData.id === id); if (h) h.userData.gone = true; room.take?.(id); },
   ...effects({
@@ -215,7 +222,7 @@ function applyOptions() {
 applyOptions();
 
 function pick(e) {
-  mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera);
+  measure(); mouse.set((e.clientX - frameBox.x) / frameBox.w * 2 - 1, 1 - (e.clientY - frameBox.y) / frameBox.h * 2); ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(room.hot, false).map(h => h.object.userData).filter(h => !h.gone);
   return hits.find(h => h.small) ?? hits[0] ?? null; // small things win over the furniture they sit on
 }
