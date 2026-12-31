@@ -1,7 +1,8 @@
 # Blackwood Manor
 
-A 3D point-and-click adventure in three.js, and the scaffold for further ones. Plain ES modules, **no build step**:
-what is in the repo is what runs. Player-facing summary in `README.md`.
+A 3D point-and-click ghost story in three.js (twelve places, two endings), and the scaffold for further ones. Plain ES modules, **no build step**:
+what is in the repo is what runs. Player-facing summary in `README.md`,
+the plot and solution in `docs/WALKTHROUGH.md`.
 
 ## Git
 
@@ -13,7 +14,7 @@ what is in the repo is what runs. Player-facing summary in `README.md`.
 
     npm install          # once, for the tests only. The game itself needs nothing installed
     npm start            # http://localhost:5173
-    npm test             # rules every room must follow, plus the whole game by mouse and touch. About 20 seconds
+    npm test             # rules every room must follow, plus the whole game by mouse and touch. About 25 seconds
     npm run shots        # pictures of every room into shots/ (add a room id, and "phone")
 
 Before pushing: `npm test`, and look at `npm run shots` if anything visual changed. More in `docs/TESTING.md`.
@@ -23,9 +24,9 @@ Before pushing: `npm test`, and look at `npm run shots` if anything visual chang
 | To change | Look in |
 | --- | --- |
 | Rooms, starting place, what puzzles do to the world, save name | `src/game.js` |
-| Every word, item and puzzle step | `src/story.js` |
-| A room's furniture, lights, clickable objects | `src/drawing.js`, `src/hall.js` |
-| What all rooms share: walls, doors, materials, candles, dust | `src/stage.js` |
+| Every word, item, puzzle step and hint | `src/story.js` |
+| A room's furniture, lights, clickable objects | `src/drawing.js`, `hall.js`, `upstairs.js` (landing, bedroom, tower), `below.js` (cellar, crypt), `grounds.js` (gates, front, graves, lake, dawn) |
+| What all rooms share: walls, doors, materials, candles, dust | `src/stage.js`; `src/shells.js` for vaults and outdoors |
 | The people and how they move | `src/characters.js` |
 | Sounds and music | `src/sounds.js` (the list), `src/audio.js` (the player), a room's `sounds` and `floor` |
 | Player options (speed, sound, text, brightness) | `src/options.js` |
@@ -49,6 +50,8 @@ Decided with the project's owner. Keep to these unless asked to change them.
 - The highlight glows only while its button is held: no words, edges only, objects and room otherwise unchanged.
 - The hero talks in the first person: one or two short, dry, slightly haunted sentences. Every object answers look,
   talk and use, and every wrong idea still gets an answer.
+- She starts without a light. The lantern is found, and the cellar and crypt need it.
+- Scares are few and earned, and Options can turn them off. Puzzles are medium at most, and "What now?" always has a nudge.
 - Everything must work with a mouse, with a finger on a phone, and with reduced motion.
 
 ## Things that will bite
@@ -58,7 +61,11 @@ Decided with the project's owner. Keep to these unless asked to change them.
 - Objects are merged into big meshes, so the glow finds them by position: each hotspot's `glow` box
   (`[x0, x1, y0, y1, z0, z1]`, or its click box if there is none) says which surfaces light up.
 - Save data is `story.state()`, the items, and where she stands. A new flag in `did` (`story.js`) is saved by itself, but
-  the room's `restore()` must show it, or loading and restarting leave the room wrong. Old saves must still load.
+  the room's `show()` and `restore()` must show it, or loading and restarting leave the room wrong. Old saves must still load.
+- Rooms are built on first visit (`rooms.x` builds it). Don't touch another room from an effect unless she is sure to have been there.
+- `after()` timers and queued lines are dropped when she changes room. Set flags first, tell the story after.
+- The order of `rooms` in `game.js` seeds each room's random details. Add new ones at the end or existing rooms change.
+- The place is saved by itself after every step, under `<id>.auto`, for the title's Continue. `items()` in `story.js` hands back anything a half-finished scene lost.
 - Buttons use `onTap` from `ui.js`, not `click`. Phones drop the click after a swipe, and a late click can land on
   whatever just appeared under the finger.
 - In shaders, clamp before `pow()`. A value a hair below zero is fine on some graphics chips and black on others.

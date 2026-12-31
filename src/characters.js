@@ -211,6 +211,7 @@ export class Investigator {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.softDot(), color: '#ff9440', opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(.75); halo.position.y = -.22; L.add(halo);
     this.light = new THREE.PointLight('#ffa050', 3.6, 6.5, 1.6); this.light.position.y = -.22; L.add(this.light); this.halo = halo;
 
+    this.lit = false; this.glow = 1; // lit: does she have the lantern yet?  glow: how much it lights up (more in dark rooms)
     this.pos = this.root.position; this.heading = .5; this.phase = 0; this.walk = 0; this.speed = 0; this.swing = 0; this.swingV = 0;
     this.blink = 2; this.look = V(0, 1.5, 9); this.lookYaw = 0; this.lookPitch = 0; this.talk = 0; this.reach = 0; // reach counts down from 1
   }
@@ -266,10 +267,10 @@ export class Investigator {
     /* Arms: left swings, right carries the lantern */
     for (const A of this.arms) {
       const sw = Math.sin(ph * TAU) * w * (A.s > 0 ? -1 : 1);
-      if (A.s < 0) A.wrist.set(-.215 - .015 * w, -.05 + Math.abs(sw) * .035 + breathe * .003, .04 + sw * .21 * k);
+      if (A.s < 0 || !this.lit) A.wrist.set(A.s * (.215 + .015 * w), -.05 + Math.abs(sw) * .035 + breathe * .003, .04 + sw * .21 * k);
       else A.wrist.set(.2, .2 + breathe * .005 + sw * .012, .27 + sw * .035);
       if (A.s < 0) A.wrist.lerp(REACH, smoothstep(Math.sin(this.reach * Math.PI), 0, .8));
-      bend(A.sh, A.wrist, .26, .25, A.s < 0 ? ELBOW_L : ELBOW_R, A.elbow);
+      bend(A.sh, A.wrist, .26, .25, A.s < 0 ? ELBOW_L : this.lit ? ELBOW_R : ELBOW_R2, A.elbow);
       A.limb.update(A.sh, A.elbow, A.wrist);
       A.hand.position.copy(A.wrist);
       A.hand.quaternion.setFromUnitVectors(DOWN, tmpV.subVectors(A.wrist, A.elbow).normalize());
@@ -279,7 +280,8 @@ export class Investigator {
     const push = -(speed - (this.last || 0)) * 1.4 + Math.sin(ph * TAU * 2) * w * 3.2 * dt + step * .5; this.last = speed;
     this.swingV += push; this.swingV += (-this.swing * 46 - this.swingV * 2.4) * dt; this.swing = clamp(this.swing + this.swingV * dt, -.6, .6);
     this.lantern.rotation.set(-this.torso.rotation.x + this.swing, .5, 0);
-    this.light.intensity = 3.6 * (.94 + .06 * Math.sin(t * 13) * Math.sin(t * 7.1)); this.halo.material.opacity = .3 + .04 * Math.sin(t * 13);
+    for (const m of this.lantern.children) if (m !== this.light) m.visible = this.lit;
+    this.light.intensity = (this.lit ? 3.6 : 0) * this.glow * (.94 + .06 * Math.sin(t * 13) * Math.sin(t * 7.1)); this.halo.material.opacity = .3 + .04 * Math.sin(t * 13);
 
     this.cloth(t, w, bob, sway);
   }
@@ -308,13 +310,13 @@ export class Investigator {
     p.needsUpdate = true; this.tail.computeVertexNormals();
   }
 }
-const FWD = V(0, 0, 1), DOWN = V(0, -1, 0), ELBOW_L = V(-.35, 0, -1), ELBOW_R = V(.45, -.5, -.6), REACH = V(-.1, .27, .42), tmpHip = V(), tmpV = V();
+const FWD = V(0, 0, 1), DOWN = V(0, -1, 0), ELBOW_L = V(-.35, 0, -1), ELBOW_R = V(.45, -.5, -.6), ELBOW_R2 = V(.35, 0, -1), REACH = V(-.1, .27, .42), tmpHip = V(), tmpV = V();
 
 /* The lady of the house: drifts in at the far end of the room and dissolves if you get close. */
 export class Ghost {
   constructor(scene) {
     const g = this.group = new THREE.Group(); scene.add(g);
-    this.u = { t: { value: 0 }, a: { value: 0 } };
+    this.u = { t: { value: 0 }, a: { value: 0 } }; this.random = true; // random: does she turn up uninvited?
     const mat = (color, solid = .1) => new THREE.ShaderMaterial({
       transparent: true, depthWrite: true, side: THREE.FrontSide,
       uniforms: { ...this.u, c: { value: new THREE.Color(color) }, solid: { value: solid } },
@@ -350,7 +352,7 @@ export class Ghost {
   update(t, dt, hero, camX) {
     const g = this.group;
     if (this.life <= 0) {
-      this.next -= dt;
+      if (this.random) this.next -= dt;
       if (this.next < 0) { this.life = 13; this.base = 0; const s = hero.x > camX ? -1 : 1; g.position.set(camX + s * 4.3, .12, -.9); this.dir = -s; }
     } else {
       this.life -= dt; g.position.x += this.dir * dt * .16;
@@ -361,6 +363,54 @@ export class Ghost {
     g.visible = this.a > .01; g.position.y = this.base + .14 + Math.sin(t * 1.1) * .05;
     g.rotation.y = Math.atan2(hero.x - g.position.x, hero.z - g.position.z + 2);
     this.u.t.value = t; this.u.a.value = this.a; this.light.intensity = this.a * 3;
+    return this.a;
+  }
+}
+
+/* The master of the house. Tall, black, and patient: he stands where he is put until someone comes near. */
+export class Master {
+  constructor(scene) {
+    const g = this.group = new THREE.Group(); scene.add(g); g.visible = false;
+    this.u = { t: { value: 0 }, a: { value: 0 } };
+    const mat = (color, edge, light = .16) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: true, uniforms: { ...this.u, c: { value: new THREE.Color(color) }, e: { value: new THREE.Color(edge) }, l: { value: light } },
+      vertexShader: `uniform float t;varying vec3 n,v,o;void main(){vec3 p=position;float k=smoothstep(.9,0.,p.y);
+        p.x+=sin(p.y*6.+t*.9+p.z*4.)*.06*k;p.z+=cos(p.y*5.+t*.7)*.06*k;o=p;vec4 m=modelViewMatrix*vec4(p,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`,
+      fragmentShader: `uniform float t,a,l;uniform vec3 c,e;varying vec3 n,v,o;
+        void main(){float f=pow(clamp(1.-abs(dot(normalize(n),v)),0.,1.),2.2);float d=.5+.5*sin(o.y*7.+o.x*11.+t*.6);
+        float al=smoothstep(d*.7,d*.7+.3,a)*smoothstep(-.02,.5,o.y);if(al<.01)discard;
+        gl_FragColor=vec4(c*(l+.9*max(0.,normalize(n).y*.5+normalize(n).x*-.3+.35))+e*f*.5,al*.97);}`,
+    });
+    const coat = mat('#0c0e14', '#3a5a78'), skin = mat('#8d978f', '#7fb0c0', .3), dark = mat('#030405', '#101820'), white = mat('#5d6468', '#6f8c98'), grey = mat('#565a5c', '#8fa8b4');
+    const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); geo.translate(x, y, z); const o = new THREE.Mesh(geo, m); g.add(o); return o; };
+    const coatG = lathe([[.42, 0], [.36, .3], [.27, .8], [.19, 1.15], [.2, 1.4], [.27, 1.66], [.24, 1.76], [.1, 1.84], [.07, 1.92]], 56), p = coatG.attributes.position;
+    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + Math.sin(a * 9) * .09 * smoothstep(1.2 - p.getY(i), 0, 1); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k * .66); }
+    coatG.computeVertexNormals(); add(coatG, coat);
+    for (const s of [-1, 1]) { // long arms, folded on a cane
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .24, 1.68, 0), V(s * .34, 1.36, .05), V(s * .2, 1.12, .24), V(s * .03, 1.06, .33)]), 20, .05, 8), coat);
+      add(new THREE.SphereGeometry(1, 14, 10).scale(.045, .035, .05), skin, s * .03, 1.05, .34);
+      add(new THREE.ConeGeometry(.09, .2, 4), coat, s * .1, 1.86, .05, .2, 0, s * -.5); // turned-up collar
+      add(new THREE.SphereGeometry(1, 12, 10).scale(.055, .1, .05), grey, s * .118, 2.05, .02);
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 1.995, .15), V(s * .05, 1.985, .148), V(s * .1, 1.955, .12), V(s * .125, 1.985, .1)]), 12, .017, 6), grey);
+      add(new THREE.SphereGeometry(1, 14, 10).scale(.034, .03, .02), dark, s * .048, 2.09, .112);
+      add(new THREE.BoxGeometry(.075, .014, .03), grey, s * .052, 2.132, .125, 0, 0, s * .3);
+    }
+    add(new THREE.CylinderGeometry(.014, .01, 1.04, 8), dark, 0, .52, .36); add(new THREE.SphereGeometry(.036, 14, 10), white, 0, 1.06, .36);
+    add(new THREE.SphereGeometry(1, 28, 20).scale(.112, .175, .125), skin, 0, 2.06, .01); add(new THREE.ConeGeometry(.026, .11, 8), skin, 0, 2.05, .15, -.35);
+    add(new THREE.BoxGeometry(.1, .24, .02), white, 0, 1.68, .165, -.12);
+    this.hat = [add(new THREE.CylinderGeometry(.13, .122, .3, 28), dark, 0, 2.33, -.01, -.05), add(new THREE.CylinderGeometry(.22, .22, .018, 32), dark, 0, 2.185, 0, -.05)];
+    this.eyes = [-1, 1].map(s => { const e = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.softDot(), color: '#cfe8ff', blending: THREE.AdditiveBlending, depthWrite: false })); e.scale.setScalar(.075); e.position.set(s * .046, 2.09, .16); g.add(e); return e; });
+    this.a = 0; this.want = 0; this.shy = 2.4; this.time = 0;
+  }
+  // shy: he is gone if you come this close. for: seconds he stays (0: until told otherwise)
+  appear(x, z, { stay = 0, shy = 2.4, y = 0, at = 0, hat = true } = {}) { for (const h of this.hat) h.visible = hat; this.group.position.set(x, y, z); this.want = 1; this.time = stay; this.shy = shy; this.a = at; }
+  dismiss(now = true) { this.want = 0; if (now) this.a = 0; }
+  update(t, dt, hero) {
+    const g = this.group; if (this.want && this.time > 0 && (this.time -= dt) <= 0) this.want = 0;
+    if (this.want && this.shy && Math.hypot(hero.x - g.position.x, hero.z - g.position.z) < this.shy) this.want = 0;
+    this.a = damp(this.a, this.want, this.want ? 1.6 : 4, dt); if (this.a < .01) this.a = 0; g.visible = this.a > 0;
+    g.rotation.y = Math.atan2(hero.x - g.position.x, hero.z - g.position.z + 1.2);
+    this.u.t.value = t; this.u.a.value = this.a; for (const e of this.eyes) e.material.opacity = this.a * (.65 + .2 * Math.sin(t * 2.3));
     return this.a;
   }
 }

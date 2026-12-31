@@ -7,7 +7,7 @@ const url = f => new URL(`../assets/sounds/${f}.mp3`, import.meta.url), clamp = 
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.clips = new Map(); this.beds = []; this.last = {}; this.heard = {}; this.musicAt = MUSIC.first; this.chill = 0; this.x = 0;
+    this.ctx = null; this.clips = new Map(); this.beds = []; this.last = {}; this.heard = {}; this.musicAt = MUSIC.first; this.track = Object.keys(MUSIC.tunes)[0]; this.chill = 0; this.x = 0;
     const wake = () => {
       if (!this.ctx) this.start();
       if (this.ctx && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {});
@@ -21,7 +21,7 @@ export class Sound {
     const bus = () => { const g = c.createGain(); g.gain.value = 0; g.connect(limit); return g; };
     this.fx = bus(); this.score = bus(); this.tone = c.createBiquadFilter(); this.tone.frequency.value = 16000; this.tone.connect(this.score); // tone: the ghost muffles the music
     this.mix();
-    for (const f of [...Object.values(SOUNDS).flatMap(s => s.files), MUSIC.file]) {
+    for (const f of [...Object.values(SOUNDS).flatMap(s => s.files), ...Object.keys(MUSIC.tunes)]) {
       fetch(url(f)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b)).then(b => this.clips.set(f, b)).catch(e => console.warn(`No sound "${f}":`, e.message));
     }
   }
@@ -47,7 +47,11 @@ export class Sound {
   }
 
   // A room's background: [{ name, x, volume, reach, every }]. reach: how far away it fades to a murmur. every: repeats on the beat instead of looping
-  enter(list = []) { for (const b of this.beds) this.end(b, .8); this.beds = list.map(b => ({ ...b })); }
+  enter(list = [], track = Object.keys(MUSIC.tunes)[0]) {
+    if (track !== this.track) { this.hushMusic(1.5); this.track = track; }
+    for (const b of this.beds) this.end(b, .8); this.beds = list.map(b => ({ ...b })); }
+  // Music fades out, and stays away for a while
+  hushMusic(rest = 20, fade = 1.5) { this.musicAt = rest; if (this.tune) { this.end({ node: this.tune }, fade); this.tune = null; } }
   end(b, fade) { if (!b.node) return; const t = this.ctx.currentTime; b.node.g.gain.setTargetAtTime(0, t, fade / 3); b.node.s.stop(t + fade * 2); b.node = null; }
 
   update(t, dt, camX, heroX, chill) {
@@ -60,8 +64,8 @@ export class Sound {
       }
       if (b.node) { b.node.g.gain.setTargetAtTime(d.volume * v, c.currentTime, .3); b.node.p?.pan.setTargetAtTime(this.pan(b.x), c.currentTime, .1); }
     }
-    if (!this.tune && this.clips.has(MUSIC.file) && (this.musicAt -= dt) <= 0) {
-      const n = this.tune = this.source(MUSIC.file, MUSIC.volume, undefined, this.tone); n.s.onended = () => { this.tune = null; this.musicAt = MUSIC.rest; }; n.s.start();
+    if (!this.tune && this.clips.has(this.track) && (this.musicAt -= dt) <= 0) {
+      const n = this.tune = this.source(this.track, MUSIC.tunes[this.track], undefined, this.tone); n.s.onended = () => { if (this.tune === n) { this.tune = null; this.musicAt = MUSIC.rest; } }; n.s.start();
     }
     if (chill > .15 && !this.cold) { this.cold = true; this.play('ghost'); } else if (chill < .04) this.cold = false;
     this.tone.frequency.setTargetAtTime(16000 * (1 - Math.min(1, chill)) ** 3 + 350, c.currentTime, .3);

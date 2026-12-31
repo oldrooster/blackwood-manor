@@ -34,6 +34,12 @@ Prompts that matched the style:
 - **Surface** (1:1): "Seamless tileable texture, flat orthographic scan of *[material]*, hand-painted stylised look. Perfectly even flat lighting, no shadows, no vignette, no border, no text."
 - **Icons** (3:2, six at once, then cut up): "Sprite sheet of six game icons in an exact 3 columns by 2 rows grid, each centred and filling about 70 percent of its cell, on a perfectly uniform pure black background, no grid lines, no text, no frames. Hand-painted stylised gothic adventure game style, warm candlelit rim light, aged brass and ivory palette, bold readable silhouettes. *[The six things]*."
 
+**Keeping a face the same:** `rose.jpg` and `ice.jpg` were made by sending Gemini a screenshot of the heroine along with the prompt, so the portrait and the picture are plainly her.
+`ice.jpg` is shown full screen with `card()`: one painting costs less than modelling a scene that is seen once.
+
+**Dark rooms:** keep the fill light very low, let her lantern cast the shadows, and leave one other light at the way out so there is always somewhere to head for.
+**Outdoors:** blue snow, one hard moon from the side, black trees in two layers. The only warm colours are her and the lit window.
+
 ## On screen
 
 IM Fell English, warm ivory on near-black, brass edges. Few words. Controls sit in the corners and stay out of the room.

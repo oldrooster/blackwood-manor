@@ -28,6 +28,7 @@ export async function open({ touch = false, width = 1280, height = 720, live = f
   });
   await page.route('https://fonts.*/**', r => r.abort());
   const start = async () => {
+    if (live) return page.waitForFunction(() => document.getElementById('begin').offsetParent, null, { timeout: 30000 }); // stops at the title, like the real thing
     await page.waitForFunction(() => document.getElementById('veil').classList.contains('off') || /could not/.test(document.getElementById('status').textContent), null, { timeout: 60000 });
     const failed = await page.evaluate(() => document.getElementById('veil').classList.contains('off') ? '' : document.getElementById('status').textContent);
     if (failed) throw new Error([failed, ...problems].join('\n'));
@@ -43,34 +44,38 @@ export async function open({ touch = false, width = 1280, height = 720, live = f
     move: (x, y) => touch ? finger('touchMove', x, y) : page.mouse.move(x, y),
     up: () => touch ? finger('touchEnd') : page.mouse.up(),
     // With #debug the game only moves when told to. This plays n frames at 30 a second, as fast as it can
-    sim: (n = 300) => page.evaluate(n => { for (let i = 0; i < n; i++) game.step(1 / 30); }, n),
+    // Then on until everyone has finished talking
+    sim: (n = 300) => page.evaluate(n => { for (let i = 0; i < n; i++) game.step(1 / 30); for (let i = 0; i < 6000 && (game.queue.length || game.trip); i++) game.step(1 / 30); }, n),
+    // Everything said since it was last asked
+    said: () => page.evaluate(() => game.log.splice(0).join(' ')),
     line: () => page.evaluate(() => document.getElementById('line').textContent),
     state: () => page.evaluate(() => ({ ...game.snapshot(), held: game.ui.held, satchel: game.ui.open, menu: game.menu.open })),
     async centre(sel) { const at = page.locator(sel); await at.evaluate(e => e.scrollIntoView({ block: 'nearest' }), null, { timeout: 5000 }); const r = await at.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; },
     async press(sel) { await g.down(...await g.centre(sel)); await g.up(); await g.wait(60); },
     // Where an object is on screen, walking towards it until it can be seen
     async find(id) {
-      for (let i = 0; i < 12; i++) {
-        await g.sim(120);
+      for (let i = 0; i < 16; i++) {
+        await g.sim(100);
         const [x, y] = await page.evaluate(id => { const m = game.room.hot.find(m => m.userData.id === id); if (!m) throw new Error(`no object "${id}" in this room`); const v = m.position.clone().project(game.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, id);
         if (x > 40 && x < width - 40) return [x, y];
-        await g.down(x > width / 2 ? width - 30 : 30, height * .8); await g.up(); await g.sim(120);
+        await g.down(x > width / 2 ? width - 30 : 30, height * .93); await g.up(); await g.sim(120);
       }
       throw new Error(`could not get "${id}" on screen`);
     },
-    async tap(id) { await g.down(...await g.find(id)); await g.up(); await g.sim(); return g.line(); },
-    async verb(id, verb) { await g.down(...await g.find(id)); await g.wait(520); await g.move(...await g.centre(`#coin [data-verb=${verb}]`)); await g.up(); await g.sim(); return g.line(); },
+    async tap(id) { await g.down(...await g.find(id)); await g.up(); await g.said(); await g.sim(); return g.said(); },
+    async verb(id, verb) { await g.down(...await g.find(id)); await g.wait(520); await g.move(...await g.centre(`#coin [data-verb=${verb}]`)); await g.up(); await g.said(); await g.sim(); return g.said(); },
     // Drag an item out of the satchel onto an object
     async use(item, id) {
-      const to = await g.find(id); await g.wait(1300); if (!(await g.state()).satchel) await g.press('#bag');
+      const to = await g.find(id); await page.waitForFunction(() => !document.querySelector('.fly')); if (!(await g.state()).satchel) await g.press('#bag');
       const [x, y] = await g.centre(`#slots [data-id=${item}]`); await g.down(x, y);
       for (let i = 1; i <= 6; i++) await g.move(x + (to[0] - x) * i / 6, y + (to[1] - y) * i / 6);
-      await g.up(); await g.sim(); return g.line();
+      await g.up(); await g.said(); await g.sim(); return g.said();
     },
     async shot(file) { await page.evaluate(() => window.game?.draw()); fs.mkdirSync(path.dirname(file), { recursive: true }); await page.screenshot({ path: file, timeout: 60000 }); },
-    async reload() { await page.reload(); await start(); },
+    async reload() { await page.reload(); await start(); await listen(); },
     async close() { await browser.close(); srv.close(); },
   };
-  if (!live) await page.evaluate(() => { game.ghost.next = 1e9; }); // she turns up at random otherwise
+  const listen = () => live ? 0 : page.evaluate(() => { game.ghost.next = 1e9; game.log = []; const line = game.ui.line.bind(game.ui); game.ui.line = (t, who) => { if (t) game.log.push(t); line(t, who); }; }); // the ghost turns up at random otherwise
+  await listen();
   return g;
 }

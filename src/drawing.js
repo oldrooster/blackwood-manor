@@ -90,7 +90,7 @@ export function buildDrawingRoom() {
 
   // Lord Blackwood
   // Slides the painted irises sideways inside the eyelids.
-  const gaze = { value: 0 }, lord = new THREE.MeshStandardMaterial({ map: T.picture('portrait'), roughness: .5 });
+  const gaze = { value: 0 }, sitter = T.picture('portrait'), nobody = T.emptyPortrait(), lord = new THREE.MeshStandardMaterial({ map: sitter, roughness: .5 });
   lord.onBeforeCompile = sh => {
     sh.uniforms.gaze = gaze;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gaze;')
@@ -352,9 +352,11 @@ export function buildDrawingRoom() {
     take(id) { props[id].visible = false; spot(id).gone = true; },
     shelve() { props.book.visible = true; props.book.position.set(8.45, 1.92, BACK + .4); props.book.rotation.set(0, -Math.PI / 2, 0); },
     unlock() { door.want = 1; },
-    restore({ items, unlocked, shelved, crowned }) {
+    mood: { haunted: true },
+    restore({ taken, unlocked, shelved, risen }) {
       props.book.position.copy(chair.at); props.book.rotation.copy(chair.turn);
-      for (const [id, gone] of [['book', shelved || items.includes('book')], ['skull', crowned || items.includes('skull')]]) { props[id].visible = !gone; spot(id).gone = gone; }
+      for (const id in props) props[id].visible = !taken.includes(id);
+      lord.map = risen ? nobody : sitter;
       if (shelved) this.shelve();
       door.want = door.now = unlocked ? 1 : 0;
     },

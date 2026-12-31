@@ -6,12 +6,12 @@
 2. `src/game.js`: set a new `id` (it names the save and options in the browser, and every game on one
    `github.io` address shares that storage), the rooms, and where the hero starts.
 3. `src/story.js`: replace `ITEMS`, the `script`, the `did` flags and `spare`.
-4. Replace the rooms (`drawing.js`, `hall.js`) one at a time, using them as examples.
+4. Replace the rooms (`drawing.js`, `hall.js`, `upstairs.js`, `below.js`, `grounds.js`) one at a time, using them as examples.
 5. `index.html`: the title, description, loading text, and canvas label. `package.json`: the name.
 6. `tests/check.mjs`: rewrite `play()` for your puzzles. `rules()` works for any game.
 7. `CLAUDE.md` and `README.md`: name, link, and anything about the feel that differs.
 
-The engine files (`main`, `ui`, `menu`, `options`, `audio`, `glow`, `nav`, `build`, `stage`) should rarely need changing.
+The engine files (`main`, `ui`, `menu`, `options`, `audio`, `glow`, `nav`, `build`, `stage`, `shells`) should rarely need changing.
 
 ## Measurements
 
@@ -28,10 +28,20 @@ the floor you can walk on is about `z = -2.45` to `2.9`, and the hero is about 1
        exits: { studyDoor: { x: -4, to: 'hall', arrive: 'x' } }  exits: { x: { x: 6, to: 'study', arrive: 'studyDoor' } }
 
    Exits are doorways in the back wall, made with `doorHole()` and `doorway()`. Each exit needs a hotspot with the same id.
+   One at the side of the room is `{ side: 1, z: .9, to, arrive }` (`-1` is the left). `path`, `from` and `into` give her a route to walk, for stairs.
 4. In `story.js`, write lines for each of its objects. An exit's `use` and `tap` are `{ go: 'studyDoor' }`.
 5. `npm test`, then `npm run shots -- study`.
 
+A room is built the first time she walks into it, and big textures of rooms she has left are freed, so a house can be large without a long wait at the start.
+
 For footsteps and background sound, pass `floor`, `carpets` and `sounds` to `finish()`. See `docs/SOUND.md`.
+
+**Outdoors and underground:** `createGrounds(HW)` in `shells.js` gives snow, sky, moon and trees, and `createVault(HW, { brick, ribs, holes })` stone or brick walls with arches.
+Both return everything `createStage` does.
+
+**Mood**, passed to `finish()`: `mood: { key, shine, lantern, reach, shadows, haunted, calm }`. `key` dims the light that follows her, `shine` the reflections, `lantern` and `reach`
+set her own light, `shadows` lets it cast them, `haunted` lets the Lady wander in, `calm` stops ghosts greying the picture. See `DARK` in `below.js` for a room only a lantern can show.
+`music: 'dread'` picks the second tune.
 
 What `createStage(HW)` gives you (`HW` is half the room's width):
 
@@ -63,7 +73,8 @@ Then in `story.js`, under the same id:
       knife: () => { did.opened = true; give('letter'); return 'The lock gave up before I did.'; },
     },
 
-An answer is a line, `{ go: exit }`, or a function that changes something and returns one of those. A key named after an item is what happens when
+An answer is a line, a list, `{ go: exit }`, or a function that changes something and returns one of those. In a list, lines are said in turn, functions among them
+run when their turn comes, and a line starting `@lord `, `@lady ` or `@letter ` is another voice (a colour in `index.html`, `#line.lord`). A key named after an item is what happens when
 that item is used on it. `tap` replaces `look` for a plain click. Items with no key here fall back to `spare`.
 
 ## Add an item
@@ -71,16 +82,24 @@ that item is used on it. `tap` replaces `look` for a plain click. Items with no 
 1. `ITEMS` in `story.js`: `name`, `noun` ("the iron key"), `look`, `talk`. Add a line to `spare` for wrong uses.
 2. An icon at `assets/icons/<id>.png`: transparent, square, 192 px.
 3. If it is lying in a room: a `prop`, and a hotspot with the item's id. Its `use` is `() => { take('knife'); give('knife'); return '…'; }`.
-4. Give that room `take(id)` (hide the prop, set the hotspot's `gone`) and `restore(...)`. See the end of `drawing.js`.
+4. Hide the prop in the room's `show({ taken })`: `lantern.visible = !taken.includes('lantern')`. The hotspot goes by itself.
 
 If it is handed over some other way, just call `give(id)`. It flies up from the hero.
 
 ## Add something a puzzle changes
 
 1. A flag in `did` in `story.js`, so it is remembered and saved.
-2. A method on the room (such as `unlock()`), and an entry in `effects` in `game.js` that calls it.
-3. Add that name to the list `createStory` takes, and call it from the script.
-4. In the room's `restore({ items, ...flags })`, show it straight away, both ways round: **restart uses it to undo things**.
+2. In the room's `show(state)`, make the room match. It runs after everything she does, and gets all of `did`.
+3. In its `restore(state)`, the same but at once, without the animation, both ways round: **restart uses it to undo things**. Often it just calls `show`.
+4. For sound or drama, an entry in `effects` in `game.js`, called from the script as `fx.name()`.
+5. A hotspot that comes and goes has `when: s => s.risen`.
+6. A line in `nudges()` in `story.js`, so "What now?" keeps up.
+
+## Scares, scenes and endings
+
+`effects` has `jolt`, `blackout(seconds)`, `glance(x, seconds)` (the camera slides to look at something), `card(picture, alt, then)`, `after(seconds, fn)`, `walk(...points)`,
+`go(room, place)`, `say(...)` and `end(title, text)`. The loud part of a scare goes through `shock()`, which does nothing when the player has turned scares off. The story must
+still make sense without it. `glance` matters most on phones, which show under four metres of a room.
 
 ## Add an option
 
@@ -91,7 +110,7 @@ Read `options.<id>` where it matters, or act on it in `applyOptions()` in `main.
 
 `Investigator` in `characters.js` is built from shapes and walks by arithmetic, not animation files. Colours are in `C` near the top.
 `update(t, dt, speed, wantHeading)` turns real movement into steps, so feet don't slide at any walking speed.
-`Ghost` drifts in by herself now and then; `summon(x, y, z)` places her for a scene.
+`Ghost` drifts in by herself now and then in `haunted` rooms; `summon(x, y, z)` places her for a scene. `Master` stands where `appear(x, z)` puts him.
 
 There is one controllable character and no conversations with choices yet. A person standing in a room can be a `prop` with a hotspot, and `talk` can
 be a function that steps through lines.

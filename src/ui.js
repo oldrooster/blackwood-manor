@@ -178,5 +178,11 @@ export class UI {
     l.textContent = this.held ? `Use ${ITEMS[this.held].name} with ${h.name}` : h.name;
     l.style.transform = `translate(${Math.min(e.clientX + 18, innerWidth - l.offsetWidth - 12)}px,${Math.max(8, e.clientY - up)}px)`;
   }
-  line(text) { const el = $('line'); if (text) el.textContent = text; el.classList.toggle('on', !!text); }
+  // who: whose voice it is, if not hers. A class of that name colours it
+  line(text, who = '') { const el = $('line'); if (text) { el.textContent = text; el.className = who; } el.classList.toggle('on', !!text); }
+  // A picture held up to the whole screen until it is pressed
+  card(src, alt, then) {
+    const c = $('card'), im = c.querySelector('img'); im.src = src; im.alt = alt; c.hidden = false; const t = performance.now(); this.label(null); this.closeCoin();
+    c.onclick = () => { if (performance.now() - t < 500) return; c.hidden = true; c.onclick = null; then?.(); };
+  }
 }

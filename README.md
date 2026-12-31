@@ -1,6 +1,8 @@
 # Blackwood Manor
 
-A 3D point-and-click adventure: two rooms, one investigator, a near-fixed camera.
+It is a minute to midnight, it is snowing, and you are standing at the gates of a house with no idea how you got there.
+
+A 3D point-and-click ghost story: a manor, its grounds, puzzles, and two endings. Best with headphones. It has a few sudden scares, which can be turned off in Options.
 Built with [three.js](https://threejs.org), with no build step. **[Play it](https://oldrooster.github.io/blackwood-manor/)**
 
     npm start     # then open http://localhost:5173
@@ -8,7 +10,8 @@ Built with [three.js](https://threejs.org), with no build step. **[Play it](http
 - Click or tap the floor to walk, or an object to look at it. Arrow keys or WASD also walk.
 - Hold (or right-click) on an object for the verb coin: look, talk or use.
 - Hold the star button (or H) to make everything you can click glow. The satchel (I) holds what you've picked up: drag an item out onto whatever you want to use it on (or click the item, then the object).
-- The gear opens settings: save, load, restart, and options for walking speed, music, sound effects, reading time, text size, brightness, camera movement and full screen. There is one save, kept in the browser.
+- Stuck? The gear → **What now?** gives a nudge. There is a [walkthrough](docs/WALKTHROUGH.md) too, which spoils everything.
+- The gear opens settings: save, load, restart, and options for walking speed, music, sound effects, sudden scares, reading time, text size, brightness, camera movement and full screen. There is one save, kept in the browser, and your place is also kept as you go, so Continue picks up where you left off.
 
 ## Make your own
 
@@ -23,10 +26,10 @@ This is also a starting point for other adventure games.
 | File | What it holds |
 | --- | --- |
 | `src/game.js` | **Start here.** The rooms, the starting place, and what puzzles do to the world |
-| `src/story.js` | Every line and reaction, the items, and the puzzle |
-| `src/drawing.js`, `src/hall.js` | The rooms: furniture, lights, clickable objects |
-| `src/stage.js` | What every room shares: walls, materials, doorways, candles, dust |
-| `src/characters.js` | The investigator (walks by arithmetic, no animation files) and the ghost |
+| `src/story.js` | Every line and reaction, the items, the puzzles, the hints |
+| `src/drawing.js`, `hall.js`, `upstairs.js`, `below.js`, `grounds.js` | The rooms: furniture, lights, clickable objects |
+| `src/stage.js`, `src/shells.js` | What every room shares: walls, materials, doorways, candles, dust. Shells for stone vaults and for outdoors |
+| `src/characters.js` | The investigator (walks by arithmetic, no animation files) and the two ghosts |
 | `src/sounds.js`, `src/audio.js` | The list of sounds, and what plays them |
 | `src/options.js` | The player's options |
 | `src/menu.js` | The settings menu and the saved game |

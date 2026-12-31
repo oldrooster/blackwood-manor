@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 let seed = 7;
+export const seeds = { get now() { return seed; }, set now(v) { seed = v; } }; // rooms are built in any order, so each starts from its own seed
+
 export const rnd = (a = 1, b) => {
   seed = (seed * 16807) % 2147483647;
   const r = seed / 2147483647;
@@ -21,7 +23,7 @@ export function canvasTex(w, h, draw, { srgb = true, repeat } = {}) {
 
 // Painted source images. Everything else is drawn by the functions below.
 const art = {};
-export const loadArt = () => Promise.all(['portrait', 'wallpaper', 'rug', 'floor', 'lady'].map(async n => {
+export const loadArt = () => Promise.all(['portrait', 'wallpaper', 'rug', 'floor', 'lady', 'rose'].map(async n => {
   const im = art[n] = new Image(); im.src = new URL(`../assets/${n}.jpg`, import.meta.url); await im.decode();
 }));
 export const picture = n => canvasTex(art[n].naturalWidth, art[n].naturalHeight, g => g.drawImage(art[n], 0, 0));
@@ -222,3 +224,90 @@ export const mirror = () => canvasTex(256, 384, (g, w, h) => {
   for (const [x, y] of [[74, 296], [190, 316]]) { blotch(g, x, y, 34, '255,150,60', .7); blotch(g, x, y, 9, '255,235,180', 1); g.fillStyle = 'rgba(190,170,130,.55)'; g.fillRect(x - 4, y + 8, 8, 60); }
   for (let i = 0; i < 70; i++) { const e = rnd() < .5; blotch(g, e ? (rnd() < .5 ? rnd(26) : w - rnd(26)) : rnd(w), e ? rnd(h) : (rnd() < .5 ? rnd(26) : h - rnd(26)), rnd(8, 34), '8,8,8', rnd(.2, .6)); }
 });
+
+/* ---------- Out of doors ---------- */
+export const sky = dawn => canvasTex(1024, 512, (g, w, h) => {
+  const k = g.createLinearGradient(0, 0, 0, h), stops = dawn ? ['#26385e', '#8b6f8e', '#f0a878', '#ffe0a8'] : ['#050a18', '#0f1f3c', '#29466d', '#4b6a8c'];
+  stops.forEach((c, i) => k.addColorStop([0, .4, .78, 1][i], c)); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  if (!dawn) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(210,225,255,${rnd(.1, .8)})`; g.fillRect(rnd(w), rnd(h * .7), rnd(.6, 1.7), rnd(.6, 1.7)); }
+  for (let i = 0; i < 34; i++) { g.save(); g.scale(1, .22); blotch(g, rnd(w), rnd(300, 2100), rnd(80, 240), dawn ? (rnd() < .5 ? '255,190,150' : '90,70,110') : rnd() < .6 ? '14,24,46' : '120,150,185', .28); g.restore(); }
+});
+export const moon = () => canvasTex(256, 256, g => {
+  blotch(g, 128, 128, 128, '170,200,235', .55); g.fillStyle = '#f0f5fa'; g.beginPath(); g.arc(128, 128, 46, 0, 7); g.fill();
+  for (const [x, y, r] of [[112, 116, 17], [144, 138, 14], [126, 150, 9], [140, 106, 8]]) blotch(g, x, y, r, '140,160,185', .55);
+});
+// A line of bare trees, black on nothing
+export const trees = (n = 7, colour = '#070c16') => canvasTex(1024, 512, (g, w, h) => {
+  g.strokeStyle = g.fillStyle = colour; g.lineCap = 'round';
+  const branch = (x, y, a, l, t) => {
+    if (t < .8) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l, q = rnd(-.4, .4);
+    g.lineWidth = t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + q) * l * .5, y + Math.sin(a + q) * l * .5, x2, y2); g.stroke();
+    branch(x2, y2, a - rnd(.2, .75), l * rnd(.62, .84), t * .66); branch(x2, y2, a + rnd(.2, .75), l * rnd(.62, .84), t * .62);
+  };
+  for (let i = 0; i < n; i++) branch((i + rnd(.2, .8)) * w / n, h, -1.57 + rnd(-.2, .2), rnd(70, 125), rnd(10, 24));
+  g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 12) g.lineTo(x, h - 24 - Math.sin(x * .02) * 9 - rnd(12)); g.lineTo(w, h); g.fill();
+});
+export const snow = () => canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#c3cbd6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) blotch(g, rnd(w), rnd(h), rnd(6, 60), rnd() < .5 ? '120,136,165' : '245,248,255', .16);
+  for (let i = 0; i < 1400; i++) { g.fillStyle = rnd() < .5 ? 'rgba(90,105,135,.25)' : 'rgba(255,255,255,.5)'; g.fillRect(rnd(w), rnd(h), rnd(1, 2.4), rnd(1, 2)); }
+}, { repeat: true });
+export const blackIce = dawn => canvasTex(1024, 512, (g, w, h) => {
+  g.fillStyle = dawn ? '#b98f86' : '#172437'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) blotch(g, rnd(w), rnd(h), rnd(30, 160), dawn ? (rnd() < .5 ? '255,205,160' : '120,100,130') : rnd() < .5 ? '6,10,20' : '80,110,145', .22);
+  g.strokeStyle = 'rgba(200,220,240,.3)';
+  for (let i = 0; i < 26; i++) { let x = rnd(w), y = rnd(h), a = rnd(6.28); g.lineWidth = rnd(.5, 1.8); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += rnd(-.4, .4); g.lineTo(x += Math.cos(a) * 22, y += Math.sin(a) * 9); } g.stroke(); }
+});
+
+/* ---------- Clues and pictures ---------- */
+function sign(g, what, x, y, s) { // moon, owl, rose or bell, about s across, in the current colours
+  g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.lineWidth = 7; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  if (what === 'moon') { g.arc(0, 0, 42, .9, 5.4); g.quadraticCurveTo(-22, 2, 26, 33); g.fill(); }
+  if (what === 'owl') { g.ellipse(0, 6, 30, 40, 0, 0, 7); g.moveTo(-26, -20); g.lineTo(-30, -46); g.lineTo(-8, -33); g.moveTo(26, -20); g.lineTo(30, -46); g.lineTo(8, -33); g.fill(); g.globalCompositeOperation = 'destination-out'; for (const d of [-13, 13]) { g.beginPath(); g.arc(d, -12, 9, 0, 7); g.fill(); } g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.lineTo(0, 12); g.fill(); }
+  if (what === 'rose') { g.moveTo(0, 0); g.lineTo(0, 48); g.moveTo(0, 32); g.quadraticCurveTo(22, 30, 26, 14); g.stroke(); g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; g.moveTo(Math.cos(a) * 14, -14 + Math.sin(a) * 14); g.arc(Math.cos(a) * 16, -14 + Math.sin(a) * 16, 15, 0, 7); } g.fill(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 4; g.beginPath(); g.arc(0, -14, 9, 0, 5); g.stroke(); }
+  if (what === 'bell') { g.moveTo(-34, 24); g.lineTo(-34, 17); g.quadraticCurveTo(-25, 10, -25, -8); g.bezierCurveTo(-25, -42, 25, -42, 25, -8); g.quadraticCurveTo(25, 10, 34, 17); g.lineTo(34, 24); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 34, 10, 0, 7); g.fill(); g.beginPath(); g.lineWidth = 6; g.arc(0, -41, 8, 0, 7); g.stroke(); }
+  g.restore();
+}
+const signLayer = (what, colour, n = 200) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = g.strokeStyle = colour; sign(g, what, n / 2, n / 2, n * .78); return c; };
+export const carved = what => canvasTex(256, 256, g => {
+  g.fillStyle = '#a9a69f'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 40; i++) blotch(g, rnd(256), rnd(256), rnd(10, 50), rnd() < .5 ? '50,50,56' : '225,222,215', .2);
+  g.lineWidth = 9; g.strokeStyle = '#4c4a4c'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+  g.drawImage(signLayer(what, '#e6e3da'), 31, 32); g.drawImage(signLayer(what, '#1d1c21'), 28, 28);
+});
+export const sampler = signs => canvasTex(512, 384, (g, w, h) => {
+  g.fillStyle = '#c9b88f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) blotch(g, rnd(w), rnd(h), rnd(20, 90), '110,80,40', .14);
+  g.strokeStyle = '#7c2f2a'; g.lineWidth = 6; g.setLineDash([9, 6]); g.strokeRect(20, 20, w - 40, h - 40); g.setLineDash([]);
+  signs.forEach((s, i) => g.drawImage(signLayer(s, ['#33476b', '#5a4128', '#8f2f2b', '#8a6a1f'][i]), 34 + i * 112, 76, 108, 108));
+  g.strokeStyle = '#4b3a2a'; g.lineWidth = 3; for (let r = 0; r < 3; r++) { g.beginPath(); for (let x = 70; x < w - 70; x += 7) g.lineTo(x, 232 + r * 36 + (rnd() < .3 ? -11 : rnd(-4, 4))); g.stroke(); }
+  g.strokeStyle = 'rgba(60,45,20,.13)'; g.lineWidth = 1; for (let x = 0; x < w; x += 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+});
+export const tally = () => canvasTex(1024, 768, (g, w, h) => {
+  g.lineCap = 'round';
+  for (let y = 40; y < h - 60; y += 58) for (let x = 24 + rnd(20); x < w - 70; x += rnd(66, 84)) {
+    const a = rnd(.5, 1); g.strokeStyle = `rgba(214,208,196,${a})`; g.lineWidth = rnd(2, 4.5);
+    const n = y > h - 130 && x > w * .55 ? 3 : 5; for (let i = 0; i < Math.min(n, 4); i++) { g.beginPath(); g.moveTo(x + i * 12 + rnd(-2, 2), y + rnd(-3, 3)); g.lineTo(x + i * 12 + rnd(-3, 3), y + 38 + rnd(-4, 4)); g.stroke(); }
+    if (n === 5) { g.beginPath(); g.moveTo(x - 8, y + 30 + rnd(-4, 4)); g.lineTo(x + 46, y + 8 + rnd(-4, 4)); g.stroke(); } else break;
+  }
+});
+export const emptyPortrait = () => canvasTex(776, 1035, (g, w, h) => {
+  const k = g.createRadialGradient(w * .5, h * .35, 40, w * .5, h * .45, h * .7); k.addColorStop(0, '#4d3f2a'); k.addColorStop(.6, '#2a2219'); k.addColorStop(1, '#0f0c0a'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2a1510'; g.beginPath(); g.moveTo(190, h); g.lineTo(205, 470); g.quadraticCurveTo(w / 2, 300, w - 205, 470); g.lineTo(w - 190, h); g.fill();
+  g.strokeStyle = '#6d4a26'; g.lineWidth = 16; g.stroke(); blotch(g, w / 2, 640, 210, '90,34,28', .55); blotch(g, w / 2, 780, 170, '8,5,5', .7); // the dent he left
+  for (let i = 0; i < 26; i++) blotch(g, rnd(w), rnd(h), rnd(40, 170), rnd() < .6 ? '10,8,6' : '120,96,58', .14);
+  g.strokeStyle = 'rgba(8,6,4,.35)'; g.lineWidth = 1; for (let i = 0; i < 90; i++) { let x = rnd(w), y = rnd(h); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) g.lineTo(x += rnd(-22, 22), y += rnd(-22, 22)); g.stroke(); }
+});
+export const scratched = () => canvasTex(750, 1004, (g, w, h) => {
+  g.drawImage(art.rose, 0, 0, w, h); const cx = w * .5, cy = h * .36;
+  blotch(g, cx, cy, 190, '20,15,10', .8); g.lineCap = 'round';
+  for (let i = 0; i < 130; i++) { const a = rnd(-1.1, .5), l = rnd(60, 180), x = cx + rnd(-105, 105), y = cy + rnd(-130, 130); g.strokeStyle = rnd() < .6 ? `rgba(196,182,150,${rnd(.4, .95)})` : `rgba(24,18,12,${rnd(.5, .9)})`; g.lineWidth = rnd(1.5, 7); g.beginPath(); g.moveTo(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2); g.lineTo(x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2); g.stroke(); }
+});
+// The tower clock from behind: moonlight through milky glass, with the numerals back to front
+export const dialBack = () => canvasTex(1024, 1024, (g, w) => {
+  g.translate(w / 2, w / 2); const k = g.createRadialGradient(-90, -130, 20, 0, 0, 512); k.addColorStop(0, '#f2f8ff'); k.addColorStop(.45, '#a5c0dc'); k.addColorStop(1, '#56749a'); g.fillStyle = k; g.beginPath(); g.arc(0, 0, 506, 0, 7); g.fill();
+  for (let i = 0; i < 60; i++) blotch(g, rnd(-480, 480), rnd(-480, 480), rnd(30, 130), rnd() < .6 ? '50,75,110' : '240,248,255', .12);
+  g.save(); g.scale(-1, 1); g.strokeStyle = g.fillStyle = '#0b1220'; g.lineWidth = 16; for (const r of [496, 330]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+  g.font = 'bold 118px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'XII I II III IV V VI VII VIII IX X XI'.split(' ').forEach((t, i) => { g.save(); g.rotate(i * Math.PI / 6); g.fillText(t, 0, -414, 130); g.restore(); });
+  for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillRect(-(i % 5 ? 2 : 6), -486, i % 5 ? 4 : 12, 18); g.restore(); } g.restore();
+  g.strokeStyle = '#0b1220'; g.lineWidth = 9; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 40); g.lineTo(0, 330); g.stroke(); g.restore(); }
+});
+

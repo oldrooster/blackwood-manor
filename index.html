@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blackwood Manor</title>
-<meta name="claude:search" content="A style test for a 3D point-and-click adventure game set in a haunted manor. Click the floor to walk a lantern-carrying investigator across a moonlit gothic drawing room and hallway, click objects to look at them, or hold on one to open a verb coin (look, use, talk). Has an inventory and a button that highlights objects. Dark, handmade puppet-theatre look with firelight, moonbeams and a ghost.">
+<meta name="claude:search" content="A complete 3D point-and-click adventure game set in an abandoned, haunted manor and its snowbound grounds. Wake at the gates with no idea how you got there, find a light, solve puzzles, and learn why it is always a minute to midnight. Click objects to look at them, or hold on one to open a verb coin (look, use, talk). Has an inventory and a button that highlights objects. Dark, handmade puppet-theatre look with firelight, moonbeams and a ghost.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
 <style>
@@ -20,14 +20,24 @@ canvas.hot{cursor:pointer}
 #label,#line,#hint{position:fixed;pointer-events:none;text-shadow:0 1px 2px #000,0 0 12px #000}
 #label{left:0;top:0;font-size:calc(20px*var(--text,1));font-style:italic;white-space:nowrap;opacity:0;transition:opacity .15s}
 #line{left:50%;bottom:max(7vh,56px);transform:translateX(-50%);width:min(680px,calc(100vw - 40px));text-align:center;
-  font-size:calc(clamp(20px,2.4vw,27px)*var(--text,1));text-wrap:balance;opacity:0;transition:opacity .35s}
+  font-size:calc(clamp(20px,2.4vw,27px)*var(--text,1));text-wrap:balance;opacity:0;transition:opacity .35s;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 12px #000,0 0 22px #000c}
 #hint{left:0;right:0;bottom:24px;padding:0 24px;text-align:center;text-wrap:balance;font-size:18px;opacity:.9;transition:opacity 1.2s}
 #fade{position:fixed;inset:0;background:#07080c;opacity:0;transition:opacity .5s;pointer-events:none}
 #veil{position:fixed;inset:0;background:#07080c;display:grid;place-content:center;text-align:center;
-  transition:opacity 1.8s;padding:24px}
+  transition:opacity 1.8s,background 1.8s;padding:24px}
+#veil.ready{background:radial-gradient(#07080cbf,#07080cf2 75%)}
 #veil h1{font-weight:400;font-size:clamp(36px,6vw,64px);line-height:1.05;margin:0 0 .3em}
 #veil p{margin:0;font-style:italic;color:#b9ab8c}
 #line.on~#hint{opacity:0}
+#line.lord{color:#b9cfe0;font-style:italic}#line.lady{color:#a9ead9;font-style:italic}#line.letter{color:#e9c987;font-style:italic}
+#veil button{display:block;margin:.35em auto 0;padding:.35em 1.4em;border-radius:10px;font-size:24px;color:#f3dcae;box-shadow:0 0 0 1px #6b502c}
+#veil button:hover{background:#5b402699}#veil small{display:block;margin-top:1.6em;color:#b3a587;font-size:16px}
+#card{position:fixed;inset:0;width:100%;background:#04060af5;display:grid;place-content:center;cursor:pointer;animation:rise 1.6s ease-out}
+#card img{width:min(92vw,86dvh);height:min(92vw,86dvh);object-fit:contain}
+@keyframes rise{from{opacity:0}}
+#end{position:fixed;inset:0;background:#07080c;display:grid;place-content:center;text-align:center;padding:24px;animation:rise 3s ease-out}
+#end h2{font-weight:400;font-size:clamp(32px,5vw,54px);margin:0 0 .4em}#end p{margin:0 auto .9em;max-width:30em;color:#cbbd9c;text-wrap:balance}
+#end button{justify-self:center;padding:.35em 1.4em;border-radius:10px;color:#f3dcae;box-shadow:0 0 0 1px #6b502c}
 .mouse,.touch{display:none}
 @media(pointer:fine){.mouse{display:inline}}
 @media(pointer:coarse){.touch{display:inline}}
@@ -95,7 +105,7 @@ canvas.hot{cursor:pointer}
 </script>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="The drawing room. Use the left and right arrow keys to walk."></canvas>
+<canvas id="view" tabindex="0" aria-label="The game. Use the left and right arrow keys to walk."></canvas>
 <div id="label"></div>
 <div id="line" role="status"></div>
 <div id="hint"><span class="mouse">Click to walk or look. Hold the button down on an object for more to do.</span><span class="touch">Tap to walk or look. Press and hold an object for more to do.</span></div>
@@ -108,10 +118,11 @@ canvas.hot{cursor:pointer}
   <button id="gear" type="button" aria-expanded="false" aria-controls="menu" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M10.2 5.3L10.4 2.7L13.6 2.7L13.8 5.3L15.4 6.0L17.4 4.3L19.7 6.6L18.0 8.6L18.7 10.2L21.3 10.4L21.3 13.6L18.7 13.8L18.0 15.4L19.7 17.4L17.4 19.7L15.4 18.0L13.8 18.7L13.6 21.3L10.4 21.3L10.2 18.7L8.6 18.0L6.6 19.7L4.3 17.4L6.0 15.4L5.3 13.8L2.7 13.6L2.7 10.4L5.3 10.2L6.0 8.6L4.3 6.6L6.6 4.3L8.6 6.0z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <div id="menu" hidden>
     <div id="menuMain">
+    <button id="nudge" type="button">What now?<small>A nudge, if you’re stuck</small></button>
     <button id="save" type="button">Save<small id="saveText" role="status"></small></button>
     <button id="load" type="button">Load<small id="loadText"></small></button>
     <button id="restart" type="button">Restart<small id="restartText"></small></button>
-    <button id="options" type="button">Options<small>Speed, sound, text and brightness</small></button>
+    <button id="options" type="button">Options<small>Speed, sound, text and scares</small></button>
     </div>
     <div id="menuOptions" hidden>
     <button id="back" type="button">‹ Back</button>
@@ -128,12 +139,14 @@ canvas.hot{cursor:pointer}
   <div id="coinName"></div>
 </div>
 <img id="carry" alt="" hidden>
+<button id="card" type="button" hidden><img alt=""></button>
 <div id="fade"></div>
-<div id="veil"><h1>Blackwood Manor</h1><p id="status">Lighting the candles…</p></div>
+<div id="end" hidden><h2></h2><p></p><button type="button">Begin again</button></div>
+<div id="veil"><h1>Blackwood Manor</h1><p id="status">Lighting the candles…</p><div id="begin" hidden><button id="carryOn" type="button">Continue</button><button id="start" type="button">Begin</button><small>Best with headphones, in the dark. Contains a few sudden scares, which you can turn off in Options.</small></div></div>
 <script type="module">
 import('./src/main.js').catch(e => {
   console.error(e);
-  document.getElementById('status').textContent = 'The room could not be loaded: ' + e.message;
+  document.getElementById('status').textContent = 'The game could not be loaded: ' + e.message;
 });
 </script>
 </body>

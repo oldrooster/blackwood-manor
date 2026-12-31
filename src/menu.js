@@ -12,7 +12,7 @@ function read() {
 export class Menu {
   // snapshot() describes the game as it stands; restore(state) goes back to one; fresh is the state at the start;
   // onOption(option) follows every change to an option
-  constructor({ snapshot, restore, fresh, onOption }) {
+  constructor({ snapshot, restore, fresh, onOption, onHint }) {
     this.armed = null; this.onOption = onOption; this.buildOptions();
     onTap($('gear'), () => this.show($('menu').hidden));
     onTap($('save'), () => {
@@ -20,6 +20,7 @@ export class Menu {
       try { localStorage.setItem(SLOT, JSON.stringify({ v: 1, when: Date.now(), ...snapshot() })); } catch { ok = false; }
       this.draw(); $('saveText').textContent = ok ? 'Saved' : 'This browser won’t let the game save';
     });
+    onTap($('nudge'), () => { this.show(false); onHint(); });
     // These two throw away where you are, so they ask first
     onTap($('load'), () => { const s = read(); if (s && this.arm('load')) { this.show(false); restore(s); } });
     onTap($('restart'), () => { if (this.arm('restart')) { this.show(false); restore(fresh); } });

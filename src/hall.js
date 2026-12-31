@@ -20,6 +20,14 @@ export function buildHall() {
   doorway(DOOR, { glow: T.glow('#e0924a', '#3d190b'), casts: false, open: 1 });
   hotspots.push({ id: 'back', name: 'Drawing room', at: [DOOR, 1.65, -3], size: [1.7, 3.3, .5], stand: [DOOR, -1.9], face: Math.PI, glow: [-8.7, -6.1, 0, 4, -6, -3.02] });
 
+  /* ---------- The front door, in the left-hand wall ---------- */
+  k.at(-HW, 0, -1.55, Math.PI / 2, () => {
+    k.box(M.stone, 2.1, 3.5, .16, 0, 0, .02, .03); k.box(M.dark, 1.7, 3.2, .12, 0, 0, .08, .03);
+    for (const s of [-1, 1]) { k.box(M.oak, .72, 2.9, .06, s * .39, .1, .15, .02); for (const y of [.3, 1.7]) k.box(M.dark, .5, 1.1, .05, s * .39, y, .18, .03); }
+    for (const y of [.75, 2.35]) k.box(M.iron, 1.5, .09, .03, 0, y, .21, .01); k.ball(M.brass, .05, .12, 1.45, .24);
+  });
+  hotspots.push({ id: 'outside', name: 'Front door', at: [-9.2, 1.7, -1.55], size: [.6, 3.4, 1.8], stand: [-8.5, -1.3], face: -Math.PI / 2, glow: [-9.6, -9.1, .02, 3.5, -2.7, -.4] });
+
   /* ---------- Coat stand ---------- */
   k.at(-5.35, 0, -2.3, 0, () => {
     k.lathe(M.dark, [[.05, 0], [.035, .2], [.05, .5], [.028, .7], [.028, 1.7], [.045, 1.8], [.02, 1.95], [.05, 2.05], [0, 2.12]], 0, .08, 0, 12);
@@ -27,6 +35,8 @@ export function buildHall() {
       const c = Math.cos(i * 1.57 + .6), s = Math.sin(i * 1.57 + .6);
       k.tube(M.dark, [[0, .3, 0], [c * .16, .22, s * .16], [c * .3, .03, s * .3]], .024); k.tube(M.dark, [[0, 1.8, 0], [c * .13, 1.76, s * .13], [c * .23, 1.92, s * .23]], .017);
     }
+  });
+  const worn = prop(-5.35, 0, -2.3, 0, 0, p$ => {
     // An old coat, hanging as if there were still shoulders in it
     const g = new THREE.CylinderGeometry(1, 1, 1, 64, 24, true), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -34,10 +44,10 @@ export function buildHall() {
       const w = .05 + sh * .19 - THREE.MathUtils.smoothstep(v, .15, .45) * .05 + v * .07, f = 1 + Math.sin(a * 9 + v * 2) * .09 * v;
       p.setXYZ(i, Math.cos(a) * w * f, 1.78 - v * 1.32 - Math.abs(Math.cos(a)) * sh * .07, Math.sin(a) * w * .62 * f + .02);
     }
-    g.computeVertexNormals(); k.add(coat, g);
-    for (const s of [-1, 1]) k.lathe(coat, [[.05, 0], [.062, .3], [.075, .62], [.03, .68]], s * .25, .98, .03, 14, 0, 0, s * .1);
-    for (const y of [.95, 1.12, 1.29]) k.ball(M.brass, .015, .03, y, .17);
-    k.lathe(M.near, [[.2, 0], [.21, .012], [.12, .02], [.125, .2], [.115, .23], [0, .235]], .01, 2.14, 0, 24, .08, 0, -.1);
+    g.computeVertexNormals(); p$.add(coat, g);
+    for (const s of [-1, 1]) p$.lathe(coat, [[.05, 0], [.062, .3], [.075, .62], [.03, .68]], s * .25, .98, .03, 14, 0, 0, s * .1);
+    for (const y of [.95, 1.12, 1.29]) p$.ball(M.brass, .015, .03, y, .17);
+    p$.lathe(M.near, [[.2, 0], [.21, .012], [.12, .02], [.125, .2], [.115, .23], [0, .235]], .01, 2.14, 0, 24, .08, 0, -.1);
   });
   block(-5.7, -5, -2.7, -1.95);
   hotspots.push({ id: 'coat', name: 'Coat stand', at: [-5.35, 1.2, -2.3], size: [.75, 2.4, .6], stand: [-4.8, -1.3], face: -2.6, glow: [-5.75, -4.95, .03, 2.6, -2.75, -1.85] });
@@ -171,11 +181,16 @@ export function buildHall() {
   })));
 
   return finish({
-    bounds: { x0: -8.9, x1: 8.9, z0: -2.45, z1: 2.9 }, exits: { back: { x: DOOR, to: 'drawing', arrive: 'door' } },
+    bounds: { x0: -8.9, x1: 8.9, z0: -2.45, z1: 2.9 }, exits: {
+      back: { x: DOOR, to: 'drawing', arrive: 'door' }, outside: { side: -1, z: -1.3, to: 'front', arrive: 'frontDoor' },
+      stairs: { x: 1.5, to: 'landing', arrive: 'downstairs', dark: .3, path: [[2.7, -1.9]], from: [2.3, -1.6], into: [1.3, -.7] },
+      cupboard: { x: 6.45, to: 'cellar', arrive: 'upstairs', dark: .3, path: [[6.45, -1.5]], from: [6.45, -1.5], into: [6.45, -.5] },
+    },
+    mood: { haunted: true },
     floor: 'marble', carpets: [[-6.7, 7.9, -.3, 1.4]],
     sounds: [{ name: 'wind', x: 7, reach: 9, volume: 1.3 }, { name: 'fire', x: DOOR, reach: 1.6, volume: .45 }], foreground: M.fore.userData.mesh,
     lit: `vec3 e=vec3(${from.toArray().map(v => v.toFixed(3))}),f=vec3(${dir.toArray().map(v => v.toFixed(3))});float s=dot(q-e,f)/dot(f,f);float lit=smoothstep(3.*s,1.2*s,length(q-e-f*s));`,
-    crown() { head.visible = true; },
-    restore({ crowned }) { head.visible = crowned; },
+    crown(on) { head.visible = on; },
+    restore({ crowned, risen }) { head.visible = crowned; worn.visible = !risen; },
   });
 }

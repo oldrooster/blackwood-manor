@@ -10,6 +10,7 @@ export const OPTIONS = [
   { id: 'reading', name: 'Time to read', min: .5, max: 3, step: .25, initial: 1, show: times, sample: true },
   { id: 'text', name: 'Text size', min: .8, max: 1.5, step: .1, initial: 1, show: percent, sample: true },
   { id: 'brightness', name: 'Brightness', min: .7, max: 1.8, step: .1, initial: 1, show: percent },
+  { id: 'scares', name: 'Sudden scares', initial: true },
   { id: 'steady', name: 'Keep the camera steady', initial: matchMedia('(prefers-reduced-motion:reduce)').matches },
 ];
 

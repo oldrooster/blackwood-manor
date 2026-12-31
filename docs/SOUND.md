@@ -12,6 +12,7 @@
       sounds: [{ name: 'fire', x: 0, reach: 4.5 }, { name: 'clock', x: -6.5, reach: 3, every: 1 }],
 
   Without `every`, a sound loops. It grows as she walks towards its `x`, and is at half strength `reach` metres away. A sound with no `x` is the same everywhere.
+- **A second tune:** `MUSIC.tunes` in `sounds.js`. A room asks for one with `music: 'dread'`. `sound.hushMusic(seconds)` clears the air before a scare.
 - **Music** plays once, fades, and rests for 35 seconds before returning, so it doesn't grate. The ghost muffles it.
 - Footsteps follow her feet, so they keep time at any walking speed.
 
@@ -24,7 +25,7 @@
 
 ## Making them, cheaply
 
-Everything here cost 635 ElevenLabs credits and one $0.04 music clip. Make each sound once, short, and let the code vary it:
+Everything here cost 1,065 ElevenLabs credits and two $0.04 music clips. The clock's bell and the music box are free: a few decaying sine waves added up in Python. Make each sound once, short, and let the code vary it:
 one three-second recording of footsteps was cut into four, the ticking clock is one tick played at two pitches, and loops are ten seconds.
 
 **Effects: ElevenLabs**, `POST /v1/sound-generation`, model `eleven_text_to_sound_v3`, 10 credits a second. Always set `duration_seconds`. `prompt_influence` 0.5.

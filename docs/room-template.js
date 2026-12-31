@@ -42,7 +42,8 @@ export function buildStudy() {
     bounds: { x0: -HW + .6, x1: HW - .6, z0: -2.45, z1: 2.9 },
     exits: { studyDoor: { x: DOOR, to: 'hall', arrive: 'back' } }, // arrive: the exit in the other room she steps out of
     floor: 'wood', sounds: [{ name: 'wind', x: DOOR, reach: 6 }],
-    foreground: new THREE.Group(), // dark shapes close to the camera, hidden on narrow screens. See drawing.js
-    lit: 'float lit=0.;', // GLSL: which dust motes (at q) are in a beam
+    mood: { haunted: true }, // the Lady may wander in
+    show({ taken }) {}, restore(s) { this.show(s); }, // make the room match the story
+    // Also: foreground (dark shapes near the camera) and lit (which dust is in a beam). See drawing.js
   });
 }

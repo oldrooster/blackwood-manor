@@ -11,6 +11,9 @@ export const BACK = -3, TOP = 5.6; // the back wall's z, and the ceiling height
 THREE.ShaderChunk.opaque_fragment = `if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b < 90.)) outgoingLight = diffuseColor.rgb * .05;
 ${THREE.ShaderChunk.opaque_fragment}`;
 
+// Paints the shared materials, so that every room can start from a known seed
+export const paint = () => { shared ??= materials(); };
+
 export const std = (color, o = {}) => {
   const { grain, noCast, ...p } = o;
   const m = new THREE.MeshStandardMaterial({ color, roughness: .8, ...p });
@@ -187,7 +190,7 @@ export function createStage(HW) {
   const lamp = (x, y, z, i, dist, c = '#ff9a4a') => { const l = new THREE.PointLight(c, i, dist, 1.8); l.position.set(x, y, z); l.userData.i = i; scene.add(l); lamps.push(l); return l; };
 
   /* ---------- Called last, once everything is placed. lit: GLSL that brightens dust in a beam ---------- */
-  const finish = ({ bounds, exits, lit, foreground, update = () => {}, ...extra }) => {
+  const finish = ({ bounds, exits, lit = 'float lit=0.;', snow = 0, foreground = new THREE.Group(), update = () => {}, ...extra }) => {
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.Float32BufferAttribute(flames.flatMap(f => f.slice(0, 3)), 3));
     pg.setAttribute('s', new THREE.Float32BufferAttribute(flames.map(f => f[3]), 1));
@@ -201,15 +204,16 @@ export function createStage(HW) {
         vec3 c=mix(vec3(1.,.5,.13),vec3(1.,.87,.55),b);gl_FragColor=vec4(mix(c,c.bgr,chill*.85)*(b*1.7+halo),1.);}`,
     })));
 
-    const N = 900, dp = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) dp.set([rnd(-HW, HW), rnd(0, 5), rnd(-2.8, 5)], i * 3);
+    const N = snow ? 1500 : 900, dp = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) dp.set([rnd(-HW - (snow && 4), HW + (snow && 4)), rnd(0, snow ? 8 : 5), rnd(snow ? -9 : -2.8, snow ? 7 : 5)], i * 3);
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
     const dust = new THREE.Points(dg, new THREE.ShaderMaterial({
       ...additive, uniforms: { t: time, px },
       vertexShader: `uniform float t,px;varying float b;void main(){vec3 q=position;float k=q.x*31.+q.y*17.;
         q+=vec3(sin(t*.13+k)*.4,sin(t*.17+k*1.3)*.3,cos(t*.11+k)*.4);
+        ${snow ? `q.y=mod(q.y-t*(.5+.3*fract(k))*${snow.toFixed(2)},8.);q.x+=sin(t*.6+k)*.3;` : ''}
         ${lit}
-        b=(.1+lit*.75)*(.6+.4*sin(t*.7+k*3.));vec4 p=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*p;gl_PointSize=max(1.5,.028*px/-p.z);}`,
+        b=${snow ? '.55+.45*fract(k*3.7)' : '(.1+lit*.75)*(.6+.4*sin(t*.7+k*3.))'};vec4 p=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*p;gl_PointSize=max(1.5,${snow ? '.055' : '.028'}*px/-p.z);}`,
       fragmentShader: 'varying float b;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.72,.82,1.)*b*smoothstep(1.,.1,d)*.6,1.);}',
     }));
     dust.frustumCulled = false; scene.add(dust);
@@ -222,10 +226,10 @@ export function createStage(HW) {
     const cold = new THREE.Color('#7fc4d0'), base = lamps.map(l => l.color.clone());
     return {
       scene, hot, obstacles, px, shade, bounds, exits, foreground, limit: HW + .4, ...extra,
-      update(t, dt, hero, haunting) {
+      update(t, dt, hero, haunting, camera) {
         time.value = t; chill.value = haunting;
         for (const d of doors) d.tick(dt);
-        update(t, dt, hero);
+        update(t, dt, hero, haunting, camera);
         lamps.forEach((l, i) => {
           const f = l.userData.fire ? .86 + .1 * Math.sin(t * 11) * Math.sin(t * 6.7) + .06 * Math.sin(t * 23) : .93 + .07 * Math.sin(t * 9 + i * 4) * Math.sin(t * 5.3 + i);
           l.intensity = l.userData.i * f * (1 - haunting * .5); l.color.copy(base[i]).lerp(cold, haunting * .6);
