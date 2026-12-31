@@ -339,20 +339,23 @@ export class Ghost {
     for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 14) * .05; q.setXYZ(i, x * .14 * k * (y < 0 ? 1 - y * .25 : 1), y > 0 ? y * .19 : y * .62, z * .145 * k); }
     hg.computeVertexNormals(); add(hg, hair, 0, 1.72, -.02);
     this.light = new THREE.PointLight('#7ff0de', 0, 5, 1.5); this.light.position.set(0, 1.4, .8); g.add(this.light);
-    this.a = 0; this.next = 12; this.life = 0; g.visible = false;
+    this.a = 0; this.next = 12; this.life = 0; this.base = 0; g.visible = false;
   }
+  // Appear at one spot, whatever else she was doing
+  summon(x, y, z) { this.group.position.set(x, y, z); this.base = y; this.life = 7; this.dir = .5; this.a = 0; }
+  dismiss() { this.life = 0; this.a = 0; this.base = 0; this.next = 14; }
   update(t, dt, hero, camX) {
     const g = this.group;
     if (this.life <= 0) {
       this.next -= dt;
-      if (this.next < 0) { this.life = 13; const s = hero.x > camX ? -1 : 1; g.position.set(camX + s * 4.3, .12, -.9); this.dir = -s; }
+      if (this.next < 0) { this.life = 13; this.base = 0; const s = hero.x > camX ? -1 : 1; g.position.set(camX + s * 4.3, .12, -.9); this.dir = -s; }
     } else {
       this.life -= dt; g.position.x += this.dir * dt * .16;
       if (Math.abs(hero.x - g.position.x) < 2.6) this.life = Math.min(this.life, 1.2);
       if (this.life <= 0) this.next = 14 + Math.random() * 10;
     }
     this.a = damp(this.a, this.life > 1.3 ? 1 : 0, this.life > 1.3 ? .9 : 2.2, dt);
-    g.visible = this.a > .01; g.position.y = .14 + Math.sin(t * 1.1) * .05;
+    g.visible = this.a > .01; g.position.y = this.base + .14 + Math.sin(t * 1.1) * .05;
     g.rotation.y = Math.atan2(hero.x - g.position.x, hero.z - g.position.z + 2);
     this.u.t.value = t; this.u.a.value = this.a; this.light.intensity = this.a * 3;
     return this.a;

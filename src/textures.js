@@ -21,7 +21,7 @@ export function canvasTex(w, h, draw, { srgb = true, repeat } = {}) {
 
 // Painted source images. Everything else is drawn by the functions below.
 const art = {};
-export const loadArt = () => Promise.all(['portrait', 'wallpaper', 'rug', 'floor'].map(async n => {
+export const loadArt = () => Promise.all(['portrait', 'wallpaper', 'rug', 'floor', 'lady'].map(async n => {
   const im = art[n] = new Image(); im.src = new URL(`../assets/${n}.jpg`, import.meta.url); await im.decode();
 }));
 export const picture = n => canvasTex(art[n].naturalWidth, art[n].naturalHeight, g => g.drawImage(art[n], 0, 0));
@@ -63,10 +63,11 @@ export const wood = () => canvasTex(512, 512, (g, w, h) => {
 }, { repeat: true });
 
 // One unique canvas for the whole back wall, so stains and peeling never repeat.
-export const wallpaper = (wUnits, hUnits, unique = true) => canvasTex(unique ? 4096 : 1024, 1024, (g, w, h) => {
+export const wallpaper = (wUnits, hUnits, unique = true, tint) => canvasTex(unique ? 4096 : 1024, 1024, (g, w, h) => {
   const px = w / wUnits, s = 2.2 * px;
   for (let x = 0; x < w; x += s) for (let y = 0; y < h; y += s) g.drawImage(art.wallpaper, x, y, s + 1, s + 1);
   g.fillStyle = 'rgba(24,46,52,.38)'; g.fillRect(0, 0, w, h);
+  if (tint) { g.globalCompositeOperation = 'color'; g.fillStyle = tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
   for (let i = 0; i < 60; i++) blotch(g, rnd(w), rnd(h), rnd(60, 260), rnd() < .7 ? '8,14,18' : '120,110,70', rnd(.1, .3));
   // Damp running down from the cornice
   for (let i = 0; i < w / 60; i++) {
@@ -181,4 +182,43 @@ export const eye = iris => canvasTex(256, 128, (g, w, h) => {
   g.fillStyle = iris; g.beginPath(); g.ellipse(0, 0, 21, 21, 0, 0, 7); g.fill();
   g.fillStyle = '#080506'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill();
   g.fillStyle = '#fff'; g.beginPath(); g.arc(-7, -8, 5, 0, 7); g.fill();
+});
+
+// The view through a doorway: light at head height, fading to dark
+export const glow = (inner, outer) => canvasTex(128, 192, (g, w, h) => {
+  g.fillStyle = outer; g.fillRect(0, 0, w, h);
+  const k = g.createRadialGradient(w / 2, h * .6, 0, w / 2, h * .6, h * .55);
+  k.addColorStop(0, inner); k.addColorStop(1, outer); g.fillStyle = k; g.fillRect(0, 0, w, h);
+});
+
+export const marble = () => canvasTex(1024, 1024, (g, w) => {
+  const n = 4, s = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const dark = (i + j) % 2, x = i * s, y = j * s, l = dark ? rnd(11, 16) : rnd(56, 66);
+    g.save(); g.beginPath(); g.rect(x, y, s, s); g.clip();
+    g.fillStyle = `hsl(${dark ? 220 : 38} ${dark ? 12 : 13}% ${l}%)`; g.fillRect(x, y, s, s);
+    for (let c = 0; c < 9; c++) blotch(g, x + rnd(s), y + rnd(s), rnd(20, 90), dark ? '90,100,125' : '70,66,70', rnd(.06, .22));
+    for (let c = 0; c < 4; c++) {
+      let a = x + rnd(s), b = y + rnd(s); g.strokeStyle = dark ? `rgba(190,200,215,${rnd(.1, .35)})` : `rgba(60,58,66,${rnd(.15, .4)})`; g.lineWidth = rnd(.6, 2);
+      g.beginPath(); g.moveTo(a, b); for (let q = 0; q < 14; q++) g.lineTo(a += rnd(-14, 26), b += rnd(-16, 20)); g.stroke();
+    }
+    g.restore(); g.strokeStyle = 'rgba(8,7,8,.85)'; g.lineWidth = 3; g.strokeRect(x, y, s, s);
+  }
+  for (let i = 0; i < 14; i++) blotch(g, rnd(w), rnd(w), rnd(80, 240), '14,10,8', .2);
+}, { repeat: true });
+
+// A long carpet: the rug's own border, with a plain worn field between
+export const runner = () => canvasTex(2048, 256, (g, w, h) => {
+  const im = art.rug, W = im.width, H = im.height, b = H * .15;
+  g.fillStyle = '#6a2226'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 512) { g.drawImage(im, W * .2, 0, W * .3, b, x, 0, 512, 62); g.save(); g.translate(0, h); g.scale(1, -1); g.drawImage(im, W * .2, 0, W * .3, b, x, 0, 512, 62); g.restore(); }
+  for (let i = 0; i < 60; i++) blotch(g, rnd(w), rnd(h), rnd(30, 130), rnd() < .6 ? '12,5,5' : '150,95,75', rnd(.08, .22));
+});
+
+// Old mirror glass: tarnish, and the candles that stand in front of it
+export const mirror = () => canvasTex(256, 384, (g, w, h) => {
+  const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, '#39464f'); k.addColorStop(.5, '#1a2229'); k.addColorStop(1, '#2c3133');
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+  for (const [x, y] of [[74, 296], [190, 316]]) { blotch(g, x, y, 34, '255,150,60', .7); blotch(g, x, y, 9, '255,235,180', 1); g.fillStyle = 'rgba(190,170,130,.55)'; g.fillRect(x - 4, y + 8, 8, 60); }
+  for (let i = 0; i < 70; i++) { const e = rnd() < .5; blotch(g, e ? (rnd() < .5 ? rnd(26) : w - rnd(26)) : rnd(w), e ? rnd(h) : (rnd() < .5 ? rnd(26) : h - rnd(26)), rnd(8, 34), '8,8,8', rnd(.2, .6)); }
 });

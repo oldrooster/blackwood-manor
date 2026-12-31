@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blackwood Manor</title>
-<meta name="claude:search" content="A style test for a 3D point-and-click adventure game set in a haunted manor. Click the floor to walk a lantern-carrying investigator across a moonlit gothic drawing room, click objects to look at them, or hold on one to open a verb coin (look, use, talk). Has an inventory and a button that highlights objects. Dark, handmade puppet-theatre look with firelight, moonbeams and a ghost.">
+<meta name="claude:search" content="A style test for a 3D point-and-click adventure game set in a haunted manor. Click the floor to walk a lantern-carrying investigator across a moonlit gothic drawing room and hallway, click objects to look at them, or hold on one to open a verb coin (look, use, talk). Has an inventory and a button that highlights objects. Dark, handmade puppet-theatre look with firelight, moonbeams and a ghost.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
 <style>
@@ -22,6 +22,7 @@ canvas.hot{cursor:pointer}
 #line{left:50%;bottom:max(7vh,56px);transform:translateX(-50%);width:min(680px,calc(100vw - 40px));text-align:center;
   font-size:clamp(20px,2.4vw,27px);text-wrap:balance;opacity:0;transition:opacity .35s}
 #hint{left:0;right:0;bottom:24px;padding:0 24px;text-align:center;text-wrap:balance;font-size:18px;opacity:.9;transition:opacity 1.2s}
+#fade{position:fixed;inset:0;background:#07080c;opacity:0;transition:opacity .5s;pointer-events:none}
 #veil{position:fixed;inset:0;background:#07080c;display:grid;place-content:center;text-align:center;
   transition:opacity 1.8s;padding:24px}
 #veil h1{font-weight:400;font-size:clamp(36px,6vw,64px);line-height:1.05;margin:0 0 .3em}
@@ -31,14 +32,14 @@ canvas.hot{cursor:pointer}
 @media(pointer:fine){.mouse{display:inline}}
 @media(pointer:coarse){.touch{display:inline}}
 /* Corner buttons and satchel */
-#tools{position:fixed;right:18px;top:18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;max-width:calc(100vw - 36px);pointer-events:none}
+#tools{position:fixed;right:18px;top:18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;width:min(332px,calc(100vw - 36px));pointer-events:none}
 #tools>*{pointer-events:auto}
 #tools>button{width:54px;height:54px;border-radius:50%;display:grid;place-content:center;color:#e9c987;
   background:radial-gradient(circle at 35% 28%,#4a3722,#1c140e 72%);box-shadow:0 0 0 2px #8d6a35,0 0 0 4px #17100a,0 6px 16px #000a}
 #tools>button:hover{color:#fff0cd}
 #tools>button[aria-pressed=true],#tools>button[aria-expanded=true]{color:#1c140e;background:radial-gradient(circle at 35% 28%,#f4d38f,#a87a38 75%)}
 #tools svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tray{flex:0 0 min(332px,100%);padding:12px 14px 9px;border-radius:12px;
+#tray{flex:none;width:100%;padding:12px 14px 9px;border-radius:12px;
   background:linear-gradient(#2a1c14f2,#150e0af2);box-shadow:0 0 0 2px #8d6a35,0 0 0 4px #17100a,0 10px 28px #000b}
 #slots{display:flex;flex-wrap:wrap;gap:8px}
 #slots button{width:68px;height:68px;border-radius:9px;background:radial-gradient(circle,#4b3524,#1b120d);box-shadow:inset 0 0 0 1px #6b502c,inset 0 4px 12px #000a}
@@ -97,6 +98,7 @@ canvas.hot{cursor:pointer}
   <div id="coinName"></div>
 </div>
 <img id="carry" alt="" hidden>
+<div id="fade"></div>
 <div id="veil"><h1>Blackwood Manor</h1><p id="status">Lighting the candles…</p></div>
 <script type="module">
 import('./src/main.js').catch(e => {

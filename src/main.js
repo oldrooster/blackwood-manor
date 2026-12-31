@@ -4,7 +4,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildRoom } from './room.js';
+import { buildDrawingRoom } from './drawing.js';
+import { buildHall } from './hall.js';
 import { Investigator, Ghost } from './characters.js';
 import { Nav } from './nav.js';
 import { loadArt } from './textures.js';
@@ -22,9 +23,11 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#05070c');
-scene.fog = new THREE.FogExp2('#0a121e', .018);
+await loadArt();
+await new Promise(r => setTimeout(r, 30)); // let the title paint
+const rooms = { drawing: buildDrawingRoom(), hall: buildHall() };
+for (const r of Object.values(rooms)) r.nav = new Nav(r.bounds, r.obstacles);
+let room = rooms.drawing, nav = room.nav;
 
 // Dim warm/cool reflections for the metal
 {
@@ -32,23 +35,20 @@ scene.fog = new THREE.FogExp2('#0a121e', .018);
   const lamp = (c, i, x, y, z, s) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); m.scale.setScalar(s); env.add(m); };
   env.background = new THREE.Color('#0b0e14');
   lamp('#ff8a3c', 9, -6, 0, 3, 3); lamp('#7fa8ff', 7, 5, 5, -3, 3); lamp('#ffc890', 3, 2, 6, 6, 2);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .05).texture; scene.environmentIntensity = .5;
+  const pm = new THREE.PMREMGenerator(renderer); const tex = pm.fromScene(env, .05).texture;
+  for (const { scene } of Object.values(rooms)) { scene.environment = tex; scene.environmentIntensity = .5; }
 }
 
-await loadArt();
-await new Promise(r => setTimeout(r, 30)); // let the title paint
-const room = buildRoom(scene), nav = new Nav(room.bounds, room.obstacles);
-const hero = new Investigator(scene), ghost = new Ghost(scene);
+const hero = new Investigator(room.scene), ghost = new Ghost(room.scene);
 hero.pos.set(-7.4, 0, .6);
 const blob = room.shade(0, 0, .95, .8, .7);
 
 // Soft stage light that keeps the investigator readable
 const key = new THREE.SpotLight('#ffd9b0', 15, 14, .28, 1, 1.4);
-scene.add(key, key.target);
 
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-composer.addPass(new RenderPass(scene, camera));
+const view = new RenderPass(room.scene, camera); composer.addPass(view);
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .176, .7, .82); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
@@ -67,19 +67,42 @@ function resize() {
   const w = innerWidth, h = innerHeight; if (!w || !h) return;
   camera.aspect = w / h;
   // On narrow screens pull the view in so that the figure stays a good size
-  camera.fov = camera.aspect < 1 ? 37 : 30; room.foreground.visible = camera.aspect > 1.2; camera.updateProjectionMatrix();
+  camera.fov = camera.aspect < 1 ? 37 : 30; camera.updateProjectionMatrix();
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
-  room.px.value = h * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); grade.uniforms.asp.value = camera.aspect;
+  for (const r of Object.values(rooms)) { r.foreground.visible = camera.aspect > 1.2; r.px.value = h * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  grade.uniforms.asp.value = camera.aspect;
 }
 addEventListener('resize', resize); resize();
 
+let path = [], target = null, wantHeading = .9, hover = null, sayTimer = 0, vel = 0, camX = null, t = 0;
+const keys = new Set();
+
 /* ---------- Click marker ---------- */
 const marker = new THREE.Mesh(new THREE.RingGeometry(.13, .165, 40), new THREE.MeshBasicMaterial({ color: '#ffc27a', transparent: true, opacity: 0, depthWrite: false }));
-marker.rotation.x = -Math.PI / 2; marker.position.y = .06; scene.add(marker);
+marker.rotation.x = -Math.PI / 2; marker.position.y = .06;
+
+/* ---------- Moving between rooms ---------- */
+const cast = [hero.root, ghost.group, blob, key, key.target, marker]; // these come with us
+room.scene.add(...cast);
+let trip = null; // { exit, t, out }: walking out through one door and in through the next
+function leave(id) {
+  const exit = room.exits[id]; hush(); target = null; keys.clear(); ui.closeCoin(); ui.label(null); hover = null;
+  trip = { exit, t: 0, out: true }; path = [{ x: exit.x, z: -2.6 }, { x: exit.x, z: -4.3 }];
+}
+function arrive({ to, arrive: by }) {
+  room = rooms[to]; nav = room.nav; room.scene.add(...cast); view.scene = room.scene; ui.clearMarks(); ghost.dismiss();
+  const x = room.exits[by].x; hero.pos.set(x, 0, -4); hero.heading = wantHeading = 0; camX = null; marker.userData.t = 0;
+  path = [{ x, z: -1.5 }];
+}
+function travel(dt) {
+  trip.t += dt;
+  if (trip.out && trip.t > .8) $('fade').classList.add('on');
+  if (trip.out && trip.t > 1.4) { arrive(trip.exit); trip = { t: 0, out: false }; }
+  else if (!trip.out) { if (trip.t > .1) $('fade').classList.remove('on'); if (!path.length) trip = null; }
+}
 
 /* ---------- Pointing ---------- */
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-let path = [], target = null, wantHeading = .9, hover = null, sayTimer = 0;
 
 const ui = new UI({
   onVerb(t, verb) { // chosen on the coin
@@ -90,14 +113,20 @@ const ui = new UI({
     if (ui.held && ui.held !== id) { say(story.combine(ui.held, id)); ui.hold(null); } else ui.hold(ui.held ? null : id);
   },
 });
-const story = createStory({ give: id => ui.give(id), lose: id => ui.lose(id), take: id => room.take(id), shelve: () => room.shelve() });
+const story = createStory({ give: id => ui.give(id), lose: id => ui.lose(id), take: id => room.take(id),
+  shelve: () => rooms.drawing.shelve(), unlock: () => rooms.drawing.unlock(),
+  crown: () => { rooms.hall.crown(); ghost.summon(5.6, 2, -2.3); },
+});
 
 function pick(e) {
   mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(room.hot, false).map(h => h.object.userData).filter(h => !h.gone);
   return hits.find(h => h.small) ?? hits[0] ?? null; // small things win over the furniture they sit on
 }
-function say(text) { ui.line(text); sayTimer = 2.2 + text.length * .055; hero.talk = 1 + text.length * .03; }
+function say(text) {
+  if (text.go) return leave(text.go);
+  ui.line(text); sayTimer = 2.2 + text.length * .055; hero.talk = 1 + text.length * .03;
+}
 function hush() { ui.line(null); sayTimer = 0; hero.talk = 0; }
 function walkTo(h, then) {
   hush(); target = { h, then }; path = nav.path(hero.pos, { x: h.stand[0], z: h.stand[1] }); if (path.length) mark(path.at(-1));
@@ -110,37 +139,35 @@ function walkFloor() {
 }
 
 canvas.addEventListener('pointermove', e => {
-  hover = e.pointerType === 'touch' || ui.target ? null : pick(e); canvas.classList.toggle('hot', !!hover); ui.label(hover, e);
+  hover = e.pointerType === 'touch' || ui.target || trip ? null : pick(e); canvas.classList.toggle('hot', !!hover); ui.label(hover, e);
 });
 canvas.addEventListener('pointerleave', () => { hover = null; ui.label(null); });
 canvas.addEventListener('pointerdown', e => {
-  if (ui.swallow === e.timeStamp) return; // that click only closed the coin
+  if (ui.swallow === e.timeStamp || trip) return; // that click only closed the coin, or we're mid-doorway
   const h = pick(e);
   if (e.button === 2 && ui.held) return ui.hold(null);
   if (!h) { if (e.button === 0) walkFloor(); return; }
   ui.press(e, () => {
-    const item = ui.held; if (!item) return walkTo(h, () => story.act(h.id, 'look'));
-    ui.hold(null); walkTo(h, () => { hero.reach = 1; return story.useOn(item, h.id); });
+    const item = ui.held; if (!item) return walkTo(h, () => story.act(h.id, 'tap'));
+    ui.hold(null); ui.label(null); walkTo(h, () => { hero.reach = 1; return story.useOn(item, h.id); });
   }, () => ui.openCoin({ hot: h }, e.clientX, e.clientY));
 });
 function mark(p) { marker.position.x = p.x; marker.position.z = p.z; marker.userData.t = 1; }
 
-const keys = new Set();
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && !/^(Arrow|Key[WASD])/.test(e.code)) return;
   if (e.code === 'Escape') { if (ui.target) ui.closeCoin(); else if (ui.held) ui.hold(null); else ui.showBag(false); }
   if (e.code === 'KeyI') $('bag').click();
   if (e.code === 'KeyH') $('spot').click();
-  if (!/^(Arrow|Key[WASD]$)/.test(e.code)) return;
+  if (!/^(Arrow|Key[WASD]$)/.test(e.code) || trip) return;
   e.preventDefault(); keys.add(e.code); path = []; target = null;
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 const held = (a, b) => keys.has(a) || keys.has(b) ? 1 : 0;
 
 /* ---------- Loop ---------- */
-let vel = 0, camX = null, t = 0;
 export function step(dt) {
-  t += dt;
+  t += dt; if (trip) travel(dt);
   const kx = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA'), kz = held('ArrowDown', 'KeyS') - held('ArrowUp', 'KeyW');
   const ox = hero.pos.x, oz = hero.pos.z; let moving = false;
   if (kx || kz) {
@@ -148,7 +175,7 @@ export function step(dt) {
     if (nav.free(ox + kx * n, oz)) hero.pos.x += kx * n;
     if (nav.free(hero.pos.x, oz + kz * n)) hero.pos.z += kz * n;
     // Furniture in the way: step towards the front of the room to get round it
-    if (kx && !kz && hero.pos.x === ox && Math.abs(ox) < 9.5 && nav.free(ox, oz + n)) { hero.pos.z += n; wantHeading = kx * .5; }
+    if (kx && !kz && hero.pos.x === ox && ox > room.bounds.x0 + .4 && ox < room.bounds.x1 - .4 && nav.free(ox, oz + n)) { hero.pos.z += n; wantHeading = kx * .5; }
     else wantHeading = Math.atan2(kx, kz);
   } else if (path.length) {
     const p = path[0], dx = p.x - ox, dz = p.z - oz, d = Math.hypot(dx, dz), last = path.length === 1;
@@ -165,14 +192,14 @@ export function step(dt) {
   else if (moving) hero.look.set(hero.pos.x + Math.sin(wantHeading) * 5, 1.5, hero.pos.z + Math.cos(wantHeading) * 5);
   hero.update(t, dt, speed, wantHeading);
   const haunt = ghost.update(t, dt, hero.pos, camX ?? 0);
-  room.update(t, hero.pos, haunt);
+  room.update(t, dt, hero.pos, haunt);
 
   blob.position.x = hero.pos.x; blob.position.z = hero.pos.z;
   key.position.set(hero.pos.x - 2.6, 4.6, hero.pos.z + 5.4); key.target.position.set(hero.pos.x, 1.05, hero.pos.z);
   const m = marker.userData.t = Math.max(0, (marker.userData.t || 0) - dt * 1.3); marker.material.opacity = m * .8; marker.scale.setScalar(1.35 - m * .5);
 
   /* Near-fixed camera: a slow slide along the room, never past its ends */
-  const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 11, lim = Math.max(0, 10.9 - half);
+  const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 11, lim = Math.max(0, room.limit - half);
   const want = clamp(hero.pos.x * .92, -lim, lim); camX = camX === null ? want : damp(camX, want, 1.8, dt);
   const drift = still ? 0 : Math.sin(t * .23) * .05;
   camera.position.set(camX * .93 + drift, 2.55 + (still ? 0 : Math.sin(t * .31) * .025), 11.2);
@@ -188,7 +215,7 @@ function frame(now) {
   // Drop resolution on machines that cannot keep up
   if (++frames > 30 && raw < .5) { slow = damp(slow, raw > .026 ? 1 : 0, 1, raw); if (slow > .85 && ratio > .75) { ratio = Math.max(.75, ratio * .8); slow = 0; frames = 0; resize(); } }
 }
-if (location.hash === '#debug') window.game = { step, composer, hero, ghost, camera, scene, nav, room, say, renderer, ui };
+if (location.hash === '#debug') window.game = { step, composer, hero, ghost, camera, rooms, say, get room() { return room; }, get nav() { return nav; }, get trip() { return trip; }, renderer, ui };
 else renderer.setAnimationLoop(frame);
 step(0); composer.render();
 $('veil').classList.add('off');

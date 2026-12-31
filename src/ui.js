@@ -96,6 +96,7 @@ export class UI {
   highlight(on) {
     this.lit = on; $('spot').setAttribute('aria-pressed', on); $('markers').hidden = !on;
   }
+  clearMarks() { $('markers').replaceChildren(); this.markers.clear(); }
   mark(hots, camera) {
     if (!this.lit) return;
     for (const m of hots) {

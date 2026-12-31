@@ -1,6 +1,6 @@
 # Blackwood Manor
 
-Style test for a 3D point-and-click adventure: one room, one investigator, a near-fixed camera.
+Style test for a 3D point-and-click adventure: two rooms, one investigator, a near-fixed camera.
 Built with [three.js](https://threejs.org), with no build step.
 
     npm start     # then open http://localhost:5173
@@ -12,7 +12,9 @@ Built with [three.js](https://threejs.org), with no build step.
 | File | What it holds |
 | --- | --- |
 | `src/main.js` | Renderer, camera, input, game loop, colour grade |
-| `src/room.js` | The drawing room: furniture, lights, fire, moonbeams, clickable objects |
+| `src/drawing.js` | The drawing room: furniture, lights, fire, moonbeams, clickable objects |
+| `src/hall.js` | The hallway, through the drawing room door |
+| `src/stage.js` | What every room shares: walls, materials, doorways, candles, dust |
 | `src/characters.js` | The investigator (procedural walk) and the ghost |
 | `src/story.js` | Every line and reaction, the items, and the puzzle |
 | `src/ui.js` | Verb coin, inventory, highlights, labels |
@@ -21,5 +23,5 @@ Built with [three.js](https://threejs.org), with no build step.
 | `src/textures.js` | Textures |
 | `assets/` | Painted textures and icons, AI-generated with Gemini |
 
-Good places to change the look: material colours (`M`) and the Lights section in `room.js`,
+Good places to change the look: material colours in `stage.js`, the Lights section of each room,
 the hero's colours (`C`) in `characters.js`, and the `grade` shader, exposure and camera in `main.js`.
