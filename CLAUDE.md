@@ -1,6 +1,72 @@
 # Blackwood Manor
 
+A 3D point-and-click adventure in three.js, and the scaffold for further ones. Plain ES modules, **no build step**:
+what is in the repo is what runs. Player-facing summary in `README.md`.
+
 ## Git
 
 - Always commit and push directly to `main`. Don't leave work on a feature branch.
 - Every push to `main` deploys to https://oldrooster.github.io/blackwood-manor/ (`.github/workflows/pages.yml`).
+  Only `index.html`, `src/` and `assets/` are published.
+
+## Commands
+
+    npm install          # once, for the tests only. The game itself needs nothing installed
+    npm start            # http://localhost:5173
+    npm test             # rules every room must follow, plus the whole game by mouse and touch. About 20 seconds
+    npm run shots        # pictures of every room into shots/ (add a room id, and "phone")
+
+Before pushing: `npm test`, and look at `npm run shots` if anything visual changed. More in `docs/TESTING.md`.
+
+## Where things are
+
+| To change | Look in |
+| --- | --- |
+| Rooms, starting place, what puzzles do to the world, save name | `src/game.js` |
+| Every word, item and puzzle step | `src/story.js` |
+| A room's furniture, lights, clickable objects | `src/drawing.js`, `src/hall.js` |
+| What all rooms share: walls, doors, materials, candles, dust | `src/stage.js` |
+| The people and how they move | `src/characters.js` |
+| Player options (speed, text, brightness) | `src/options.js` |
+| Settings menu, saving | `src/menu.js`, and `snapshot`/`restore` in `src/main.js` |
+| Verb coin, satchel, dragging, captions | `src/ui.js`, styles in `index.html` |
+| Camera, input, walking, colour grade, game loop | `src/main.js` |
+| Highlight glow, path-finding, modelling, textures | `src/glow.js`, `nav.js`, `build.js`, `textures.js` |
+
+Step-by-step guides: **`docs/MAKING-A-GAME.md`** (new game, room, object, item, option, character) and
+**`docs/LOOK.md`** (style, lighting, art prompts). Read the relevant one before that kind of work.
+
+## How it should feel
+
+Decided with the project's owner. Keep to these unless asked to change them.
+
+- The look is loved: dark, handmade puppet theatre, firelight against moonlight. Don't restyle existing rooms.
+- The camera barely moves: a slow slide along the room, never past its ends.
+- Click or tap looks at a thing (or goes through an open door). Holding opens the verb coin: look, talk, use.
+- The satchel is top left, and never opens by itself. Items you pick up fly into it. Drag one out to use it, and
+  the satchel closes as it leaves the box.
+- The highlight glows only while its button is held: no words, edges only, objects and room otherwise unchanged.
+- The hero talks in the first person: one or two short, dry, slightly haunted sentences. Every object answers look,
+  talk and use, and every wrong idea still gets an answer.
+- Everything must work with a mouse, with a finger on a phone, and with reduced motion.
+
+## Things that will bite
+
+- three.js is pinned in the import map in `index.html` and in `package.json`. Change both together.
+- `k.flush(scene)` merges everything placed with the kit. Shapes added to `k` afterwards never appear.
+- Objects are merged into big meshes, so the glow finds them by position: each hotspot's `glow` box
+  (`[x0, x1, y0, y1, z0, z1]`, or its click box if there is none) says which surfaces light up.
+- Save data is `story.state()`, the items, and where she stands. A new flag in `did` (`story.js`) is saved by itself, but
+  the room's `restore()` must show it, or loading and restarting leave the room wrong. Old saves must still load.
+- Buttons use `onTap` from `ui.js`, not `click`. Phones drop the click after a swipe, and a late click can land on
+  whatever just appeared under the finger.
+- In shaders, clamp before `pow()`. A value a hair below zero is fine on some graphics chips and black on others.
+- One absurdly bright pixel becomes a white screen through the bloom. `stage.js` guards the lit materials.
+- New transparent things must go through `sortLayers` (done for everything in a room when the game starts).
+- Fixed times for walking should be divided by `options.pace`.
+
+## Costs and privacy
+
+- Art comes from paid image generation (Gemini). Prefer textures painted in code (`textures.js`), reuse what is in
+  `assets/`, and make several icons in one image. See `docs/LOOK.md`.
+- The repo and site are public. No keys or personal details in files.

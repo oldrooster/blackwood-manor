@@ -72,6 +72,8 @@ function bend(a, b, l1, l2, poleDir, out) {
   return out.copy(a).addScaledVector(dir, x).addScaledVector(pole, h);
 }
 
+export const WALK = 1.75; // metres per second at the usual pace
+
 export class Investigator {
   constructor(scene, px) {
     const C = {
@@ -216,11 +218,11 @@ export class Investigator {
   // speed: metres per second actually travelled this frame
   update(t, dt, speed, wantHeading) {
     const turn = Math.atan2(Math.sin(wantHeading - this.heading), Math.cos(wantHeading - this.heading));
-    const step = turn * (1 - Math.exp(-dt * 9)); this.heading += step;
+    const step = turn * (1 - Math.exp(-dt * 9 * Math.max(1, speed / WALK))); this.heading += step;
     this.root.rotation.y = this.heading;
     this.speed = damp(this.speed, speed, 12, dt);
-    const w = this.walk = damp(this.walk, speed > .15 ? 1 : 0, 9, dt), k = clamp(this.speed / 1.75, 0, 1.1);
-    const S = .7, ph = this.phase = (this.phase + this.speed * dt / (S / .6)) % 1, TAU = Math.PI * 2;
+    const w = this.walk = damp(this.walk, speed > .15 ? 1 : 0, 9, dt), k = clamp(this.speed / WALK, 0, 1.1);
+    const S = .7 + .22 * clamp((this.speed / WALK - 1) / 2, 0, 1), ph = this.phase = (this.phase + this.speed * dt / (S / .6)) % 1, TAU = Math.PI * 2;
     const breathe = Math.sin(t * 1.7);
     const bob = -w * (.03 + .02 * Math.cos(ph * TAU * 2 - .6)) - (1 - w) * .004 * breathe;
     const sway = Math.sin(ph * TAU + .9) * .014 * w + (1 - w) * Math.sin(t * .6) * .006;

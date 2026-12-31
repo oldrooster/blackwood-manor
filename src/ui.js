@@ -10,6 +10,8 @@ export function onTap(el, fn) {
   let last = -1e9;
   el.addEventListener('pointerup', e => { if (e.button || el.disabled || !el.contains(document.elementFromPoint(e.clientX, e.clientY))) return; last = e.timeStamp; fn(); });
   el.addEventListener('click', e => { if (e.timeStamp - last > 700) fn(); });
+  // No click after a touch: it would land on whatever fn() has just put under the finger
+  el.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); });
 }
 
 export class UI {
@@ -90,7 +92,7 @@ export class UI {
       el.remove(); slot()?.classList.remove('coming');
       this.bounce(this.open ? slot() : $('bag'));
     };
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return land();
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !el.animate) return land();
     const at = (x, y, s, turn = 0) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s}) rotate(${turn}deg)`;
     const up = Math.max(60, from.y - 56), bend = { x: from.x + (to.x - from.x) * .35, y: Math.min(up, to.y) - 40 }; // lifts, then curves over
     const frames = [{ offset: 0, opacity: 0, transform: at(from.x, from.y, .35) }, { offset: .16, opacity: 1, transform: at(from.x, up, 1.12), easing: 'ease-out' }, { offset: .34, opacity: 1, transform: at(from.x, up, 1) }];

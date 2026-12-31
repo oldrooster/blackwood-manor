@@ -8,7 +8,7 @@ export const ITEMS = {
 };
 
 export function createStory({ give, lose, take, shelve, unlock, crown }) {
-  let unlocked = false, shelved = false, crowned = false;
+  const did = { unlocked: false, shelved: false, crowned: false }; // what has happened so far. Saved with the game
   const script = {
     window: {
       look: 'The moon hasn’t moved since I arrived. Nor has the owl.',
@@ -16,11 +16,11 @@ export function createStory({ give, lose, take, shelve, unlock, crown }) {
       talk: 'I breathed on the glass. Something wrote “hello” back.',
     },
     door: {
-      look: () => unlocked ? 'Open at last. I can hear the rest of the house breathing out there.' : 'Locked. From this side, which is not where the key is.',
-      use: () => unlocked ? { go: 'door' } : 'It won’t budge. I need the key.',
-      tap: () => unlocked ? { go: 'door' } : script.door.look(),
+      look: () => did.unlocked ? 'Open at last. I can hear the rest of the house breathing out there.' : 'Locked. From this side, which is not where the key is.',
+      use: () => did.unlocked ? { go: 'door' } : 'It won’t budge. I need the key.',
+      tap: () => did.unlocked ? { go: 'door' } : script.door.look(),
       talk: 'I knocked. Something knocked back, politely, once.',
-      key: () => { lose('key'); unlocked = true; unlock(); return 'The lock turns with a sigh, and the door opens before I touch it.'; },
+      key: () => { lose('key'); did.unlocked = true; unlock(); return 'The lock turns with a sigh, and the door opens before I touch it.'; },
     },
     fire: {
       look: 'A roaring fire, and nobody home to light it. It gives no heat at all.',
@@ -57,10 +57,10 @@ export function createStory({ give, lose, take, shelve, unlock, crown }) {
       skull: 'He already has one. I checked.',
     },
     bookcase: {
-      look: () => shelved ? 'The full set. The dust has already started to settle.' : 'Every spine reads “Blackwood”. Volume nine is missing, and the dust says recently.',
-      use: () => shelved ? 'I’m not taking volume nine out again. It looks happy.' : 'I pulled a few. No secret passage. Perhaps it wants the full set.',
+      look: () => did.shelved ? 'The full set. The dust has already started to settle.' : 'Every spine reads “Blackwood”. Volume nine is missing, and the dust says recently.',
+      use: () => did.shelved ? 'I’m not taking volume nine out again. It looks happy.' : 'I pulled a few. No secret passage. Perhaps it wants the full set.',
       talk: 'I whispered, as one does. It shushed me anyway.',
-      book: () => { lose('book'); shelve(); shelved = true; give('key'); return 'Volume nine slides home. Something clicks, and an iron key drops into my palm.'; },
+      book: () => { lose('book'); shelve(); did.shelved = true; give('key'); return 'Volume nine slides home. Something clicks, and an iron key drops into my palm.'; },
     },
     book: {
       look: 'A red book, sitting up in the chair as if it had been reading. Volume nine.',
@@ -103,10 +103,10 @@ export function createStory({ give, lose, take, shelve, unlock, crown }) {
       talk: 'They’ve heard it all before.',
     },
     bust: {
-      look: () => crowned ? 'He suits it. Or it suits him. Someone’s very pleased, at any rate.' : 'Marble shoulders, and nothing on top. The plaque says “In good company”.',
-      use: () => crowned ? 'I’m not undoing my best work.' : 'It wobbles. It could do with a head on its shoulders.',
-      talk: () => crowned ? '“Better?” He grinned. He doesn’t have a choice.' : 'It was all going in one ear… no. No, it wasn’t.',
-      skull: () => { lose('skull'); crowned = true; crown(); return 'A perfect fit. And now there’s someone on the stairs.'; },
+      look: () => did.crowned ? 'He suits it. Or it suits him. Someone’s very pleased, at any rate.' : 'Marble shoulders, and nothing on top. The plaque says “In good company”.',
+      use: () => did.crowned ? 'I’m not undoing my best work.' : 'It wobbles. It could do with a head on its shoulders.',
+      talk: () => did.crowned ? '“Better?” He grinned. He doesn’t have a choice.' : 'It was all going in one ear… no. No, it wasn’t.',
+      skull: () => { lose('skull'); did.crowned = true; crown(); return 'A perfect fit. And now there’s someone on the stairs.'; },
     },
     stairs: {
       look: 'They go up into moonlight. I can’t see a window up there.',
@@ -124,8 +124,9 @@ export function createStory({ give, lose, take, shelve, unlock, crown }) {
   };
   const say = r => typeof r === 'function' ? r() : r;
   return {
-    state: () => ({ unlocked, shelved, crowned }),
-    restore(s) { unlocked = !!s.unlocked; shelved = !!s.shelved; crowned = !!s.crowned; },
+    state: () => ({ ...did }),
+    restore(s) { for (const k in did) did[k] = !!s[k]; },
+    knows: id => id in script,
     act: (id, verb) => say(script[id][verb] ?? script[id].look), // tap means look, unless it's a way out
     useOn: (item, id) => say(script[id][item] ?? spare[item]),
     item: (id, verb) => ITEMS[id][verb],
